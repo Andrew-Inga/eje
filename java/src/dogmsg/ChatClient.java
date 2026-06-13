@@ -1,0 +1,40 @@
+package dogmsg;
+
+import java.io.*;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.util.Scanner;
+
+// Cliente de consola para probar el nodo de mensajes.
+// El cliente final del desktop sera Swing, este sirve para la demo rapida.
+//   java -cp out dogmsg.ChatClient 127.0.0.1 8899 melissa
+// Para enviar se escribe:  <idDestino> <mensaje>
+public class ChatClient {
+    public static void main(String[] args) throws IOException {
+        String host = args.length > 0 ? args[0] : "127.0.0.1";
+        int port = args.length > 1 ? Integer.parseInt(args[1]) : 8899;
+        String myId = args.length > 2 ? args[2] : "anon";
+
+        Socket s = new Socket(host, port);
+        var out = new BufferedWriter(new OutputStreamWriter(s.getOutputStream(), StandardCharsets.UTF_8));
+        var in = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
+
+        out.write(Protocol.build(Protocol.REGISTER, myId, "desktop"));
+        out.flush();
+
+        new Thread(() -> {
+            String line;
+            try { while ((line = in.readLine()) != null) System.out.println("  << " + line); }
+            catch (IOException ignored) {}
+        }).start();
+
+        Scanner sc = new Scanner(System.in);
+        System.out.println("[" + myId + "] escribe:  <idDestino> <mensaje>");
+        while (sc.hasNextLine()) {
+            String[] p = sc.nextLine().split(" ", 2);
+            if (p.length < 2) continue;
+            out.write(Protocol.build(Protocol.MSG, myId, p[0], p[1]));
+            out.flush();
+        }
+    }
+}

@@ -1,0 +1,108 @@
+# Dog Messenger — PC4 CC4P1
+
+Chat distribuido para desktop y movil que soporta texto, imagenes y archivos.
+Practica 4 de Programacion Concurrente y Distribuida (CC4P1), ciclo 2026-1.
+
+Cada nodo se escribe en un lenguaje distinto y se comunica solo con sockets
+nativos. No se usa websocket, socketio, frameworks, RabbitMQ ni librerias de
+comunicacion. Cada nodo usa hilos para atender varios clientes a la vez.
+
+## Grupo y reparto
+
+| Integrante | Lenguaje | Nodo |
+|---|---|---|
+| Melissa Iman | Java | Mensajes (core del chat) |
+| Andrew Inga | Python | Imagenes y archivos |
+| Junior | Go | Ventas y metricas |
+
+## Arquitectura
+
+```
+  Cliente desktop (Swing)        Cliente movil (consola)
+            \                          /
+             \                        /
+              Nodo de mensajes (Java, puerto 8899)
+              routing por id, grupos, historial
+               /                        \
+              /                          \
+  Nodo imagenes/archivos (Python)   Nodo ventas (Go)
+```
+
+El nodo de mensajes es el centro. Los clientes se conectan a el, y este reenvia
+las transferencias de archivos al nodo Python y las operaciones de venta al nodo Go.
+
+## Protocolo comun
+
+Todos los nodos hablan el mismo formato: una linea por mensaje, campos separados
+por `|`, terminada en salto de linea. El payload de texto viaja cifrado (E2E);
+el nodo solo enruta, no descifra.
+
+```
+REGISTER|id|tipo                       tipo = desktop | mobile
+MSG|from|to|texto                      mensaje a un usuario
+GROUP_CREATE|gid|a,b,c                  crear grupo
+GROUP_MSG|from|gid|texto                mensaje a un grupo
+FILE_BEGIN|from|to|nombre|bytes|tipo    tipo = img | file
+FILE_CHUNK|transferId|seq|b64           un trozo del archivo
+FILE_END|transferId
+HISTORY_REQ|id|desdeTs                  pedir historial (al clonar por QR)
+HISTORY_DATA|to|linea
+CLONE_QR|emisor|token                   el QR lleva host:puerto + token
+SALE|from|accion|datos                  operacion de venta
+ACK|texto                               confirmacion o error
+```
+
+La definicion en Java esta en `java/src/dogmsg/Protocol.java`. Los nodos Python
+y Go deben replicar exactamente estos comandos.
+
+## Estructura del repo
+
+Cada lenguaje vive en su carpeta. Mantener este orden para que el grupo se guie:
+
+```
+dogmessenger/
+  README.md              este archivo
+  java/                  nodo de mensajes (Melissa)
+    src/dogmsg/
+      Protocol.java       comandos del protocolo
+      MessageServer.java  servidor NIO con routing, grupos e historial
+      ChatClient.java     cliente de consola para pruebas
+  python/                nodo de imagenes y archivos (Andrew)
+    src/
+  go/                    nodo de ventas y metricas (Junior)
+    src/
+  docs/                  diagramas, informe y presentacion
+```
+
+Reglas para todos:
+- Solo sockets nativos del lenguaje, nada de librerias de comunicacion.
+- Usar hilos para atender clientes en paralelo.
+- No subir binarios ni temporales (`.class`, `__pycache__`, `out/`, etc.).
+- Probar en LAN y WIFI con varias PCs, no solo en localhost.
+
+## Nodo de mensajes (Java)
+
+Compilar y correr el servidor:
+
+```
+cd java
+javac -d out src/dogmsg/*.java
+java -cp out dogmsg.MessageServer 8899
+```
+
+Probar con dos clientes en otras terminales:
+
+```
+java -cp out dogmsg.ChatClient 127.0.0.1 8899 melissa
+java -cp out dogmsg.ChatClient 127.0.0.1 8899 andrew
+```
+
+En la terminal de melissa escribir `andrew hola` y el mensaje llega solo a andrew.
+Para LAN o WIFI, reemplazar `127.0.0.1` por la IP de la PC que corre el servidor.
+
+## Pendiente
+
+- Java: grupos e historial conectados al cliente Swing del desktop, clonado por QR.
+- Python: servidor de archivos por chunks y ensamblado.
+- Go: registro de clientes, comprobantes, pedidos, sincronizacion con el chat.
+- Diagramas de arquitectura y de protocolo, informe y presentacion.

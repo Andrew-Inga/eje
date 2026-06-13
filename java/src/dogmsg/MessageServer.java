@@ -1,0 +1,161 @@
+package dogmsg;
+
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.ByteBuffer;
+import java.nio.channels.SelectionKey;
+import java.nio.channels.Selector;
+import java.nio.channels.ServerSocketChannel;
+import java.nio.channels.SocketChannel;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+
+// Nodo de mensajes del Dog Messenger. Socket NIO no bloqueante con Selector,
+// igual que el ejemplo de clase pero enrutando a un destino en vez de broadcast.
+//   javac -d out src/dogmsg/*.java
+//   java -cp out dogmsg.MessageServer 8899
+public class MessageServer {
+
+    private final int port;
+    private Selector selector;
+
+    private final Map<String, SocketChannel> clients = new ConcurrentHashMap<>();
+    private final Map<String, Set<String>> groups = new ConcurrentHashMap<>();
+    private final Map<String, List<String>> history = new ConcurrentHashMap<>();
+
+    private final Map<SocketChannel, StringBuilder> inbuf = new HashMap<>();
+    private final Map<SocketChannel, Deque<ByteBuffer>> outq = new HashMap<>();
+    private final Map<SocketChannel, String> idByChannel = new HashMap<>();
+
+    public MessageServer(int port) { this.port = port; }
+
+    public static void main(String[] args) throws IOException {
+        int port = args.length > 0 ? Integer.parseInt(args[0]) : 8899;
+        new MessageServer(port).start();
+    }
+
+    public void start() throws IOException {
+        selector = Selector.open();
+        ServerSocketChannel ssc = ServerSocketChannel.open();
+        ssc.configureBlocking(false);
+        ssc.bind(new InetSocketAddress(port));
+        ssc.register(selector, SelectionKey.OP_ACCEPT);
+        System.out.println("[MessageServer] escuchando en puerto " + port);
+
+        while (true) {
+            selector.select();
+            Iterator<SelectionKey> it = selector.selectedKeys().iterator();
+            while (it.hasNext()) {
+                SelectionKey key = it.next();
+                it.remove();
+                if (!key.isValid()) continue;
+                try {
+                    if (key.isAcceptable()) accept(key);
+                    else if (key.isReadable()) read(key);
+                    else if (key.isWritable()) write(key);
+                } catch (IOException e) {
+                    closeChannel((SocketChannel) key.channel());
+                }
+            }
+        }
+    }
+
+    private void accept(SelectionKey key) throws IOException {
+        ServerSocketChannel ssc = (ServerSocketChannel) key.channel();
+        SocketChannel sc = ssc.accept();
+        sc.configureBlocking(false);
+        sc.register(selector, SelectionKey.OP_READ);
+        inbuf.put(sc, new StringBuilder());
+        outq.put(sc, new ArrayDeque<>());
+        System.out.println("[+] cliente conectado: " + sc.getRemoteAddress());
+    }
+
+    private void read(SelectionKey key) throws IOException {
+        SocketChannel sc = (SocketChannel) key.channel();
+        ByteBuffer buf = ByteBuffer.allocate(4096);
+        int n = sc.read(buf);
+        if (n == -1) { closeChannel(sc); return; }
+        buf.flip();
+        StringBuilder acc = inbuf.get(sc);
+        acc.append(StandardCharsets.UTF_8.decode(buf));
+        int nl;
+        while ((nl = acc.indexOf("\n")) >= 0) {
+            String line = acc.substring(0, nl);
+            acc.delete(0, nl + 1);
+            if (!line.isBlank()) handle(sc, line);
+        }
+    }
+
+    private void handle(SocketChannel sc, String line) {
+        String[] f = Protocol.parse(line, 4);
+        switch (f[0]) {
+            case Protocol.REGISTER -> {
+                String id = f[1];
+                clients.put(id, sc);
+                idByChannel.put(sc, id);
+                history.computeIfAbsent(id, k -> new ArrayList<>());
+                System.out.println("[register] " + id);
+                send(sc, Protocol.build(Protocol.ACK, "registered " + id));
+            }
+            case Protocol.MSG -> {
+                String from = f[1], to = f[2], payload = f.length > 3 ? f[3] : "";
+                String out = Protocol.build(Protocol.MSG, from, to, payload);
+                history.computeIfAbsent(to, k -> new ArrayList<>()).add(out.trim());
+                deliver(to, out);
+            }
+            case Protocol.GROUP_CREATE -> {
+                groups.put(f[1], new LinkedHashSet<>(Arrays.asList(f[2].split(","))));
+                System.out.println("[group] " + f[1] + " = " + groups.get(f[1]));
+            }
+            case Protocol.GROUP_MSG -> {
+                String from = f[1], gid = f[2], payload = f.length > 3 ? f[3] : "";
+                String out = Protocol.build(Protocol.GROUP_MSG, from, gid, payload);
+                for (String m : groups.getOrDefault(gid, Set.of()))
+                    if (!m.equals(from)) deliver(m, out);
+            }
+            case Protocol.HISTORY_REQ -> {
+                String id = f[1];
+                for (String h : history.getOrDefault(id, List.of()))
+                    send(sc, Protocol.build(Protocol.HISTORY_DATA, id, h));
+                send(sc, Protocol.build(Protocol.ACK, "history_end " + id));
+            }
+            // FILE_* va al nodo Python, SALE va al nodo Go (pendiente del grupo)
+            default -> System.out.println("[?] comando no manejado: " + line);
+        }
+    }
+
+    private void deliver(String toId, String line) {
+        SocketChannel sc = clients.get(toId);
+        if (sc != null && sc.isOpen()) send(sc, line);
+        else System.out.println("[deliver] destino offline: " + toId);
+    }
+
+    private void send(SocketChannel sc, String line) {
+        outq.get(sc).add(ByteBuffer.wrap(line.getBytes(StandardCharsets.UTF_8)));
+        SelectionKey k = sc.keyFor(selector);
+        if (k != null && k.isValid()) k.interestOps(k.interestOps() | SelectionKey.OP_WRITE);
+        selector.wakeup();
+    }
+
+    private void write(SelectionKey key) throws IOException {
+        SocketChannel sc = (SocketChannel) key.channel();
+        Deque<ByteBuffer> q = outq.get(sc);
+        while (!q.isEmpty()) {
+            ByteBuffer b = q.peek();
+            sc.write(b);
+            if (b.hasRemaining()) return;
+            q.poll();
+        }
+        key.interestOps(SelectionKey.OP_READ);
+    }
+
+    private void closeChannel(SocketChannel sc) {
+        try { sc.close(); } catch (IOException ignored) {}
+        String id = idByChannel.remove(sc);
+        if (id != null) clients.remove(id);
+        inbuf.remove(sc);
+        outq.remove(sc);
+        System.out.println("[-] cliente desconectado" + (id != null ? ": " + id : ""));
+    }
+}

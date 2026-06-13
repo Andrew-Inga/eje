@@ -1,0 +1,15 @@
+# Java
+out/
+*.class
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Go
+*.exe
+go.sum
+
+# Sistema
+.DS_Store

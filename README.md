@@ -141,9 +141,26 @@ java -cp "out:lib/*" dogmsg.ChatDesktop
 Se conecta poniendo host, puerto, id y clave; luego se escribe el id del destino
 y el mensaje. El boton QR clon pide el token para clonar el chat en otro equipo.
 
+## Nodo de imagenes y archivos (Python)
+
+Servidor de archivos con socket y threading de la stdlib. Recibe un archivo en
+trozos base64 y lo reensambla en la carpeta archivos_recibidos.
+
+```
+python3 python/src/file_node.py 8081
+python3 python/src/file_client.py 127.0.0.1 8081 ana beto /ruta/al/archivo
+```
+
+## Tests
+
+```
+python3 -m unittest discover -s tests -p "test_*.py" -v
+```
+
+- test_file_node: envia un binario en trozos y verifica que llega identico.
+- test_integracion: levanta los tres nodos (Java, Go, Python) y prueba mensaje
+  dirigido, venta via Go reinyectada al chat, y archivo via Python.
+
 ## Pendiente
 
-- Java: grupos e historial conectados al cliente Swing del desktop, clonado por QR.
-- Python: servidor de archivos por chunks y ensamblado.
-- Go: registro de clientes, comprobantes, pedidos, sincronizacion con el chat.
 - Diagramas de arquitectura y de protocolo, informe y presentacion.

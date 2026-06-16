@@ -19,3 +19,7 @@ registro_ventas.txt
 
 # QR generado en runtime
 clone_qr.png
+
+# Datos de runtime del nodo de archivos
+archivos_recibidos/
+*.bin

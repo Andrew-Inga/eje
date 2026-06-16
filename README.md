@@ -82,11 +82,11 @@ Reglas para todos:
 
 ## Nodo de mensajes (Java)
 
-Compilar y correr el servidor:
+Compilar y correr el servidor (los jar de ZXing van en java/lib):
 
 ```
 cd java
-javac -d out src/dogmsg/*.java
+javac -cp "lib/*" -d out src/dogmsg/*.java
 java -cp out dogmsg.MessageServer 8899
 ```
 
@@ -99,6 +99,21 @@ java -cp out dogmsg.ChatClient 127.0.0.1 8899 andrew
 
 En la terminal de melissa escribir `andrew hola` y el mensaje llega solo a andrew.
 Para LAN o WIFI, reemplazar `127.0.0.1` por la IP de la PC que corre el servidor.
+
+### Clonado por QR
+
+El servidor entrega un token, se codifica en una imagen QR y el otro equipo la lee
+para clonar el historial. ZXing solo codifica y lee imagenes, no comunica por red,
+asi que no rompe la regla de no usar librerias de comunicacion.
+
+Demo de punta a punta (servidor en otra terminal):
+
+```
+java -cp "out:lib/*" dogmsg.CloneDemo 127.0.0.1 8899
+```
+
+Genera /tmp/clone_qr.png, lo lee y clona el historial completo del usuario emisor
+(mensajes enviados y recibidos).
 
 ## Pendiente
 

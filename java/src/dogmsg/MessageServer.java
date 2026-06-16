@@ -23,6 +23,7 @@ public class MessageServer {
     private final Map<String, SocketChannel> clients = new ConcurrentHashMap<>();
     private final Map<String, Set<String>> groups = new ConcurrentHashMap<>();
     private final Map<String, List<String>> history = new ConcurrentHashMap<>();
+    private final Map<String, String> cloneTokens = new ConcurrentHashMap<>(); // token -> idEmisor
 
     private final Map<SocketChannel, StringBuilder> inbuf = new HashMap<>();
     private final Map<SocketChannel, Deque<ByteBuffer>> outq = new HashMap<>();
@@ -101,7 +102,9 @@ public class MessageServer {
             case Protocol.MSG -> {
                 String from = f[1], to = f[2], payload = f.length > 3 ? f[3] : "";
                 String out = Protocol.build(Protocol.MSG, from, to, payload);
+                // guardar en ambos historiales para que el clon vea enviados y recibidos
                 history.computeIfAbsent(to, k -> new ArrayList<>()).add(out.trim());
+                history.computeIfAbsent(from, k -> new ArrayList<>()).add(out.trim());
                 deliver(to, out);
             }
             case Protocol.GROUP_CREATE -> {
@@ -114,11 +117,25 @@ public class MessageServer {
                 for (String m : groups.getOrDefault(gid, Set.of()))
                     if (!m.equals(from)) deliver(m, out);
             }
+            case Protocol.CLONE_QR -> {
+                // El emisor pide un token para su QR: CLONE_QR|emisor|REQUEST
+                String emisor = f[1];
+                String token = "TK" + Math.abs((emisor + clients.size() + history.hashCode()).hashCode());
+                cloneTokens.put(token, emisor);
+                System.out.println("[clone] token " + token + " para " + emisor);
+                send(sc, Protocol.build(Protocol.CLONE_QR, emisor, token));
+            }
             case Protocol.HISTORY_REQ -> {
-                String id = f[1];
-                for (String h : history.getOrDefault(id, List.of()))
-                    send(sc, Protocol.build(Protocol.HISTORY_DATA, id, h));
-                send(sc, Protocol.build(Protocol.ACK, "history_end " + id));
+                // El lector del QR pide historial presentando el token: HISTORY_REQ|token
+                String token = f[1];
+                String emisor = cloneTokens.get(token);
+                if (emisor == null) {
+                    send(sc, Protocol.build(Protocol.ACK, "token invalido"));
+                    break;
+                }
+                for (String h : history.getOrDefault(emisor, List.of()))
+                    send(sc, Protocol.build(Protocol.HISTORY_DATA, emisor, h));
+                send(sc, Protocol.build(Protocol.ACK, "history_end " + emisor));
             }
             case Protocol.SALE -> {
                 // Conectar al nodo Go en el puerto 8082

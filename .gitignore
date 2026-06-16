@@ -16,3 +16,6 @@ registro_ventas.txt
 
 # Sistema
 .DS_Store
+
+# QR generado en runtime
+clone_qr.png

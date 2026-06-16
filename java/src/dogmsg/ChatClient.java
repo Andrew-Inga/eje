@@ -31,7 +31,22 @@ public class ChatClient {
         Scanner sc = new Scanner(System.in);
         System.out.println("[" + myId + "] escribe:  <idDestino> <mensaje>");
         while (sc.hasNextLine()) {
-            String[] p = sc.nextLine().split(" ", 2);
+            String input = sc.nextLine();
+            
+            if (input.startsWith("SALE|")) {
+                out.write(input + "\n");
+                out.flush();
+                continue;
+            }
+
+            if (input.startsWith("HISTORY_REQ|")) {
+                out.write(input + "\n");
+                out.flush();
+                continue;
+            }
+
+            // Lógica normal del chat
+            String[] p = input.split(" ", 2);
             if (p.length < 2) continue;
             out.write(Protocol.build(Protocol.MSG, myId, p[0], p[1]));
             out.flush();

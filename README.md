@@ -115,6 +115,20 @@ java -cp "out:lib/*" dogmsg.CloneDemo 127.0.0.1 8899
 Genera /tmp/clone_qr.png, lo lee y clona el historial completo del usuario emisor
 (mensajes enviados y recibidos).
 
+### Encriptacion punto a punto
+
+Si se pasa una clave compartida como cuarto argumento, el cliente cifra el texto
+con AES antes de enviarlo y lo descifra al recibir. El servidor solo enruta el
+texto cifrado, nunca ve el contenido.
+
+```
+java -cp out dogmsg.ChatClient 127.0.0.1 8899 ana perrito
+java -cp out dogmsg.ChatClient 127.0.0.1 8899 beto perrito
+```
+
+Ana y beto comparten la clave perrito y se leen en claro. Quien no tenga la clave
+solo ve la cadena cifrada en base64. El cifrado esta en Crypto.java.
+
 ## Pendiente
 
 - Java: grupos e historial conectados al cliente Swing del desktop, clonado por QR.

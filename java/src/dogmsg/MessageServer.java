@@ -120,6 +120,23 @@ public class MessageServer {
                     send(sc, Protocol.build(Protocol.HISTORY_DATA, id, h));
                 send(sc, Protocol.build(Protocol.ACK, "history_end " + id));
             }
+            case Protocol.SALE -> {
+                // Conectar al nodo Go en el puerto 8082
+                try (java.net.Socket socketGo = new java.net.Socket("127.0.0.1", 8082);
+                    java.io.BufferedWriter outGo = new java.io.BufferedWriter(new java.io.OutputStreamWriter(socketGo.getOutputStream()));
+                    java.io.BufferedReader inGo = new java.io.BufferedReader(new java.io.InputStreamReader(socketGo.getInputStream()))) {
+                    
+                    outGo.write(line + "\n");
+                    outGo.flush();
+                    
+                    String respuestaGo = inGo.readLine();
+                    if (respuestaGo != null && !respuestaGo.isBlank()) {
+                        handle(sc, respuestaGo); // Reinyecta la respuesta al chat
+                    }
+                } catch (Exception e) {
+                    send(sc, Protocol.build(Protocol.ACK, "Error: Nodo de ventas offline."));
+                }
+            }
             // FILE_* va al nodo Python, SALE va al nodo Go (pendiente del grupo)
             default -> System.out.println("[?] comando no manejado: " + line);
         }

@@ -11,5 +11,8 @@ __pycache__/
 *.exe
 go.sum
 
+# Datos generados en runtime
+registro_ventas.txt
+
 # Sistema
 .DS_Store

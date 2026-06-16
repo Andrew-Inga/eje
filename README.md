@@ -129,6 +129,18 @@ java -cp out dogmsg.ChatClient 127.0.0.1 8899 beto perrito
 Ana y beto comparten la clave perrito y se leen en claro. Quien no tenga la clave
 solo ve la cadena cifrada en base64. El cifrado esta en Crypto.java.
 
+### Cliente desktop (Swing)
+
+Ventana con campos de conexion, lista de mensajes, caja de texto y boton de
+clonado por QR. Usa el mismo protocolo, cifrado y clonado que el cliente de consola.
+
+```
+java -cp "out:lib/*" dogmsg.ChatDesktop
+```
+
+Se conecta poniendo host, puerto, id y clave; luego se escribe el id del destino
+y el mensaje. El boton QR clon pide el token para clonar el chat en otro equipo.
+
 ## Pendiente
 
 - Java: grupos e historial conectados al cliente Swing del desktop, clonado por QR.

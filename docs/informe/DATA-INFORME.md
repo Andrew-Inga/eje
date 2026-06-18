@@ -170,10 +170,12 @@ levantar.sh que arranca los tres nodos de una vez.
   que el QR codifica bien la informacion. Nota: el QR no es para la camara del
   telefono sino para que otro cliente Dog Messenger lo lea con el boton Leer QR;
   por eso el celular solo muestra el texto.
+- imagenes/ventas-chat.png: captura del modulo de ventas funcionando en el chat:
+  registrar cliente, comprar (comprobante) y reporte de metricas, todo via VentasBot.
 - imagenes/logo-dog.png: logo del Dog Messenger (del enunciado).
 
-Faltaria, si se quiere, una captura del nodo Go imprimiendo un comprobante y una
-del archivo recibido por el nodo Python. Se pueden tomar al correr la demo.
+Faltaria, si se quiere, una captura del archivo recibido por el nodo Python. Se
+puede tomar al correr la demo.
 
 ## 9. Despliegue en LAN y WIFI
 

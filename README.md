@@ -94,6 +94,14 @@ Deja esa terminal abierta (Ctrl+C detiene todo) y abre los clientes en otra:
 cd java && java -cp "out:lib/*" dogmsg.ChatDesktop
 ```
 
+Notas:
+- levantar.sh arranca solo los nodos servidores (mensajes, ventas, archivos),
+  no los clientes. Cada cliente es un usuario distinto y se abre aparte.
+- Para una conversacion hacen falta al menos dos clientes (dos ventanas), uno
+  por usuario. Conectar cada uno con un id distinto y la misma clave para leerse.
+- Para probar en LAN o WIFI, en el cliente cambiar host 127.0.0.1 por la IP de
+  la PC que corre levantar.sh.
+
 ## Nodo de mensajes (Java)
 
 Compilar y correr el servidor (los jar de ZXing van en java/lib):

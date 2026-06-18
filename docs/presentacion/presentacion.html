@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dog Messenger - CC4P1</title>
+<style>
+  :root { --azul:#217ad3; --azul-osc:#15538f; --verde:#dcf8c6; --naranja:#ffe0b2; --tinta:#1a1a2e; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  @page { size:1280px 720px; margin:0; }
+  body { font-family:'Helvetica Neue',Arial,sans-serif; color:var(--tinta); background:#555; }
+  .slide {
+    width:1280px; height:720px; background:#fff; margin:0 auto;
+    padding:56px 64px; position:relative; overflow:hidden;
+    display:flex; flex-direction:column;
+    page-break-after:always; break-after:page;
+  }
+  .slide h1 { font-size:54px; color:var(--azul); margin-bottom:8px; }
+  .slide h2 { font-size:38px; color:var(--azul-osc); margin-bottom:24px; border-bottom:3px solid var(--verde); padding-bottom:10px; }
+  .slide p, .slide li { font-size:24px; line-height:1.5; }
+  .slide ul { margin-left:30px; margin-top:8px; }
+  .slide li { margin-bottom:10px; }
+  .center { align-items:center; justify-content:center; text-align:center; }
+  .bar { position:absolute; top:0; left:0; right:0; height:14px; background:var(--azul); }
+  .foot { position:absolute; bottom:20px; right:32px; font-size:15px; color:#999; }
+  .tag { display:inline-block; background:var(--verde); color:#33691e; border-radius:6px; padding:3px 12px; font-size:18px; margin:4px 4px 4px 0; }
+  .tag.b { background:#bbdefb; color:var(--azul-osc); }
+  .tag.o { background:var(--naranja); color:#bf6b00; }
+  img.full { max-width:100%; max-height:520px; object-fit:contain; display:block; margin:0 auto; border:1px solid #ddd; }
+  img.logo { width:150px; margin-bottom:24px; }
+  .who { font-size:22px; color:#fff; background:var(--azul); border-radius:8px; padding:6px 18px; display:inline-block; margin-bottom:18px; }
+  .two { display:flex; gap:36px; align-items:center; }
+  .two .col { flex:1; }
+  code { background:#f0f3f7; padding:2px 7px; border-radius:4px; font-size:21px; }
+</style>
+</head>
+<body>
+
+<!-- 1. Title -->
+<section class="slide center">
+  <div class="bar"></div>
+  <img class="logo" src="img/logo-dog.png" alt="logo">
+  <h1>Dog Messenger</h1>
+  <p style="font-size:28px; margin-top:8px;">A distributed chat for desktop and mobile</p>
+  <p style="margin-top:28px; color:#666;">CC4P1 - Concurrent and Distributed Programming - Practice 04</p>
+  <p style="margin-top:8px; color:#666;">Melissa Iman &middot; Andrew Inga &middot; Junior</p>
+</section>
+
+<!-- 2. Overview -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>What is the project?</h2>
+  <p>A chat application like WhatsApp, built as a <b>distributed system</b>.</p>
+  <ul>
+    <li>Text, images and files between users</li>
+    <li>Group chats and chat cloning with QR codes</li>
+    <li>End-to-end encryption</li>
+    <li>A sales bot integrated into the chat</li>
+  </ul>
+  <p style="margin-top:20px;"><b>Key constraint:</b> only native sockets and threads.
+     No websocket, no frameworks, no message queues.</p>
+  <p style="margin-top:14px;">
+    <span class="tag b">Java - messages</span>
+    <span class="tag o">Python - files</span>
+    <span class="tag o">Go - sales</span>
+  </p>
+  <div class="foot">Dog Messenger - CC4P1</div>
+</section>
+
+<!-- 3. Architecture -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>Architecture</h2>
+  <img class="full" src="img/arquitectura.png" alt="architecture">
+  <p style="margin-top:16px; text-align:center;">The Message Node is the center. It routes chat and forwards files to Python and sales to Go.</p>
+  <div class="foot">Dog Messenger - CC4P1</div>
+</section>
+
+<!-- 4. Melissa - Message Node -->
+<section class="slide">
+  <div class="bar"></div>
+  <span class="who">Melissa - Message Node (Java)</span>
+  <h2>The core of the chat</h2>
+  <ul>
+    <li><b>Non-blocking sockets</b> with NIO Selector: one thread serves many clients</li>
+    <li>Directed routing by <code>idClientChat</code> (not broadcast)</li>
+    <li>Group chats, message history</li>
+    <li>Chat cloning with QR (ZXing only encodes images, not communication)</li>
+    <li>End-to-end encryption (AES) and the desktop GUI (Swing)</li>
+    <li>Acts as the bridge to the file and sales nodes</li>
+  </ul>
+  <div class="foot">Dog Messenger - CC4P1</div>
+</section>
+
+<!-- 5. Andrew - File Node -->
+<section class="slide">
+  <div class="bar"></div>
+  <span class="who">Andrew - File Node (Python)</span>
+  <h2>Images and files</h2>
+  <ul>
+    <li>Server with <code>socket</code> and <code>threading</code> from the standard library</li>
+    <li>One thread per connection</li>
+    <li>A file is split into base64 chunks and sent through the chat</li>
+    <li>The node reassembles the chunks in order and rebuilds the exact file</li>
+    <li>The receiver gets a notice in the chat: <code>[file received: name]</code></li>
+  </ul>
+  <div class="foot">Dog Messenger - CC4P1</div>
+</section>
+
+<!-- 6. Junior - Sales Node -->
+<section class="slide">
+  <div class="bar"></div>
+  <span class="who">Junior - Sales Node (Go)</span>
+  <h2>Sales bot inside the chat</h2>
+  <ul>
+    <li>Server with the <code>net</code> package and goroutines</li>
+    <li><code>sync.Mutex</code> protects the in-memory database from concurrent access</li>
+    <li>Register clients, generate receipts, track orders</li>
+    <li>Performance metrics and automatic reports</li>
+    <li>The reply comes back to the chat as a message from the VentasBot</li>
+  </ul>
+  <div class="foot">Dog Messenger - CC4P1</div>
+</section>
+
+<!-- 7. Integration -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>How the three nodes work together</h2>
+  <ul>
+    <li>All nodes speak the <b>same text protocol</b>: one line per message, fields split by <code>|</code></li>
+    <li>The client only talks to the Message Node (Java)</li>
+    <li>A <code>FILE</code> message is forwarded by Java to the Python node</li>
+    <li>A <code>SALE</code> message is forwarded by Java to the Go node, and the answer returns to the chat</li>
+    <li>Each node runs in its own language and process: a real cluster of nodes</li>
+  </ul>
+  <p style="margin-top:18px;"><b>Tested end to end:</b> 6 automated tests, all passing.</p>
+  <div class="foot">Dog Messenger - CC4P1</div>
+</section>
+
+<!-- 8. Protocol -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>Message flow (end-to-end encryption)</h2>
+  <img class="full" src="img/mensaje-flujo.png" alt="message flow">
+  <div class="foot">Dog Messenger - CC4P1</div>
+</section>
+
+<!-- 9. Protocol diagram -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>Protocol diagram</h2>
+  <img class="full" src="img/protocolo.png" alt="protocol">
+  <div class="foot">Dog Messenger - CC4P1</div>
+</section>
+
+<!-- 10. Screenshot - chat + encryption -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>Chat with end-to-end encryption</h2>
+  <img class="full" src="img/gui-chat.png" alt="chat">
+  <div class="foot">Dog Messenger - CC4P1</div>
+</section>
+
+<!-- 11. Screenshot - groups -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>Group chat (3 users)</h2>
+  <img class="full" src="img/grupos-chat.png" alt="groups">
+  <div class="foot">Dog Messenger - CC4P1</div>
+</section>
+
+<!-- 12. Screenshot - sales + QR -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>Sales bot and QR cloning</h2>
+  <div class="two">
+    <div class="col"><img class="full" src="img/ventas-chat.png" alt="sales"></div>
+    <div class="col"><img class="full" src="img/gui-qr.png" alt="qr"></div>
+  </div>
+  <div class="foot">Dog Messenger - CC4P1</div>
+</section>
+
+<!-- 13. Demo -->
+<section class="slide center">
+  <div class="bar"></div>
+  <h1>Live demo</h1>
+  <p style="font-size:26px; margin-top:16px;">1. Start the cluster with <code>bash levantar.sh</code></p>
+  <p style="font-size:26px;">2. Open two clients and chat with encryption</p>
+  <p style="font-size:26px;">3. Create a group, send a file, make a sale, clone with QR</p>
+</section>
+
+<!-- 14. Closing -->
+<section class="slide center">
+  <div class="bar"></div>
+  <img class="logo" src="img/logo-dog.png" alt="logo">
+  <h1>Thank you</h1>
+  <p style="font-size:24px; margin-top:14px;">github.com/Melissa1221/dogmessenger-pc4</p>
+</section>
+
+</body>
+</html>

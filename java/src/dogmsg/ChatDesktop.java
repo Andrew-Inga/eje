@@ -105,6 +105,9 @@ public class ChatDesktop extends JFrame {
         JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 6));
         p.setBackground(FONDO);
         JButton enviar = new JButton("Enviar");
+        // en macOS el color de fondo solo se ve si el boton es opaco y sin borde pintado
+        enviar.setOpaque(true);
+        enviar.setBorderPainted(false);
         enviar.setBackground(VERDE);
         enviar.setForeground(Color.WHITE);
         JButton qr = new JButton("Mi QR");

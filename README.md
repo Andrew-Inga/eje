@@ -131,15 +131,18 @@ solo ve la cadena cifrada en base64. El cifrado esta en Crypto.java.
 
 ### Cliente desktop (Swing)
 
-Ventana con campos de conexion, lista de mensajes, caja de texto y boton de
-clonado por QR. Usa el mismo protocolo, cifrado y clonado que el cliente de consola.
+Ventana con la apariencia del Dog Messenger del enunciado: cabecera azul con el
+logo del perrito, burbujas de chat (verde a la derecha para lo propio, blanco a la
+izquierda para lo recibido) y barra de envio. El logo esta en java/assets/dog.png.
+Usa el mismo protocolo, cifrado y clonado que el cliente de consola.
 
 ```
 java -cp "out:lib/*" dogmsg.ChatDesktop
 ```
 
 Se conecta poniendo host, puerto, id y clave; luego se escribe el id del destino
-y el mensaje. El boton QR clon pide el token para clonar el chat en otro equipo.
+y el mensaje. El boton QR pide el token para clonar el chat en otro equipo.
+Hay que ejecutarlo desde la carpeta java para que encuentre assets/dog.png.
 
 ## Nodo de imagenes y archivos (Python)
 

@@ -1,20 +1,31 @@
 package dogmsg;
 
+import javax.imageio.ImageIO;
 import javax.swing.*;
 import java.awt.*;
+import java.awt.image.BufferedImage;
 import java.io.*;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 
-// Cliente desktop con ventana, como el Dog Messenger del enunciado.
+// Cliente desktop con la apariencia del Dog Messenger del enunciado:
+// cabecera azul con el logo del perrito, burbujas de chat y barra de envio.
 // Reusa el mismo protocolo, cifrado y clonado por QR del cliente de consola.
 //   java -cp "out:lib/*" dogmsg.ChatDesktop
 public class ChatDesktop extends JFrame {
 
-    private final JTextArea chat = new JTextArea();
-    private final JTextField destino = new JTextField(8);
-    private final JTextField mensaje = new JTextField(20);
-    private final JTextField clave = new JTextField(8);
+    static final Color AZUL = new Color(33, 122, 211);
+    static final Color FONDO = new Color(236, 229, 221);
+    static final Color BURBUJA_YO = new Color(220, 248, 198);
+    static final Color BURBUJA_OTRO = Color.WHITE;
+    static final Color VERDE = new Color(37, 211, 102);
+
+    private final JPanel mensajes = new JPanel();
+    private final JScrollPane scroll;
+    private final JTextField destino = new JTextField(6);
+    private final JTextField mensaje = new JTextField(18);
+    private final JTextField clave = new JTextField(6);
+    private BufferedImage logo;
 
     private BufferedWriter out;
     private BufferedReader in;
@@ -23,45 +34,118 @@ public class ChatDesktop extends JFrame {
 
     public ChatDesktop() {
         super("Dog Messenger");
-        setSize(420, 560);
+        setSize(400, 640);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLayout(new BorderLayout());
+        try { logo = ImageIO.read(new File("assets/dog.png")); } catch (IOException ignored) {}
 
-        add(barraConexion(), BorderLayout.NORTH);
+        add(cabecera(), BorderLayout.NORTH);
 
-        chat.setEditable(false);
-        chat.setLineWrap(true);
-        add(new JScrollPane(chat), BorderLayout.CENTER);
+        mensajes.setLayout(new BoxLayout(mensajes, BoxLayout.Y_AXIS));
+        mensajes.setBackground(FONDO);
+        JPanel wrap = new JPanel(new BorderLayout());
+        wrap.setBackground(FONDO);
+        wrap.add(mensajes, BorderLayout.NORTH);
+        scroll = new JScrollPane(wrap);
+        scroll.setBorder(null);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        add(scroll, BorderLayout.CENTER);
 
         add(barraEnvio(), BorderLayout.SOUTH);
     }
 
-    private JPanel barraConexion() {
-        JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        JTextField host = new JTextField("127.0.0.1", 9);
-        JTextField puerto = new JTextField("8899", 5);
-        JTextField id = new JTextField("yo", 6);
+    private JComponent cabecera() {
+        JPanel barra = new JPanel(new BorderLayout());
+        barra.setBackground(AZUL);
+        barra.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+
+        JLabel icono = new JLabel();
+        if (logo != null) {
+            Image mini = logo.getScaledInstance(40, 40, Image.SCALE_SMOOTH);
+            icono.setIcon(new ImageIcon(mini));
+        }
+        JLabel titulo = new JLabel("  Dog Messenger");
+        titulo.setForeground(Color.WHITE);
+        titulo.setFont(new Font("SansSerif", Font.BOLD, 18));
+
+        JPanel izq = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        izq.setOpaque(false);
+        izq.add(icono);
+        izq.add(titulo);
+        barra.add(izq, BorderLayout.WEST);
+
+        // panel de conexion debajo de la barra azul
+        JPanel conn = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 4));
+        conn.setBackground(AZUL.darker());
+        JTextField host = new JTextField("127.0.0.1", 8);
+        JTextField puerto = new JTextField("8899", 4);
+        JTextField id = new JTextField("yo", 5);
         JButton conectar = new JButton("Conectar");
-        p.add(new JLabel("host")); p.add(host);
-        p.add(new JLabel("puerto")); p.add(puerto);
-        p.add(new JLabel("id")); p.add(id);
-        p.add(new JLabel("clave")); p.add(clave);
-        p.add(conectar);
+        for (JComponent c : new JComponent[]{lbl("host"), host, lbl("puerto"), puerto, lbl("id"), id, lbl("clave"), clave})
+            conn.add(c);
+        conn.add(conectar);
         conectar.addActionListener(e ->
             conectar(host.getText().trim(), Integer.parseInt(puerto.getText().trim()), id.getText().trim()));
-        return p;
+
+        JPanel norte = new JPanel(new BorderLayout());
+        norte.add(barra, BorderLayout.NORTH);
+        norte.add(conn, BorderLayout.SOUTH);
+        return norte;
+    }
+
+    private JLabel lbl(String t) {
+        JLabel l = new JLabel(t);
+        l.setForeground(Color.WHITE);
+        return l;
     }
 
     private JPanel barraEnvio() {
-        JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 6));
+        p.setBackground(FONDO);
         JButton enviar = new JButton("Enviar");
-        JButton qr = new JButton("QR clon");
-        p.add(new JLabel("para")); p.add(destino);
+        enviar.setBackground(VERDE);
+        enviar.setForeground(Color.WHITE);
+        JButton qr = new JButton("QR");
+        p.add(lblOscuro("para")); p.add(destino);
         p.add(mensaje); p.add(enviar); p.add(qr);
         enviar.addActionListener(e -> enviar());
         mensaje.addActionListener(e -> enviar());
         qr.addActionListener(e -> emitirQr());
         return p;
+    }
+
+    private JLabel lblOscuro(String t) {
+        JLabel l = new JLabel(t);
+        l.setForeground(Color.DARK_GRAY);
+        return l;
+    }
+
+    // Burbuja de chat alineada a un lado (mio a la derecha, otro a la izquierda).
+    private void burbuja(String quien, String texto, boolean mio) {
+        String html = "<html><b>" + quien + "</b><br>" + texto.replace("<", "&lt;") + "</html>";
+        JLabel b = new JLabel(html);
+        b.setOpaque(true);
+        b.setBackground(mio ? BURBUJA_YO : BURBUJA_OTRO);
+        b.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
+
+        JPanel fila = new JPanel(new BorderLayout());
+        fila.setOpaque(false);
+        fila.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
+        fila.add(b, mio ? BorderLayout.EAST : BorderLayout.WEST);
+        fila.setMaximumSize(new Dimension(Integer.MAX_VALUE, b.getPreferredSize().height + 6));
+
+        mensajes.add(fila);
+        mensajes.revalidate();
+        SwingUtilities.invokeLater(() ->
+            scroll.getVerticalScrollBar().setValue(scroll.getVerticalScrollBar().getMaximum()));
+    }
+
+    private void aviso(String texto) {
+        JLabel l = new JLabel(texto, SwingConstants.CENTER);
+        l.setForeground(Color.GRAY);
+        l.setAlignmentX(Component.CENTER_ALIGNMENT);
+        mensajes.add(l);
+        mensajes.revalidate();
     }
 
     private void conectar(String host, int port, String id) {
@@ -73,10 +157,10 @@ public class ChatDesktop extends JFrame {
             claveActual = clave.getText().trim().isEmpty() ? null : clave.getText().trim();
             out.write(Protocol.build(Protocol.REGISTER, myId, "desktop"));
             out.flush();
-            mostrar("conectado como " + myId);
+            aviso("conectado como " + myId);
             new Thread(this::escuchar).start();
         } catch (IOException ex) {
-            mostrar("no se pudo conectar: " + ex.getMessage());
+            aviso("no se pudo conectar: " + ex.getMessage());
         }
     }
 
@@ -90,20 +174,23 @@ public class ChatDesktop extends JFrame {
                     if (claveActual != null) {
                         try { texto = Crypto.descifrar(texto, claveActual); } catch (Exception ig) {}
                     }
-                    mostrar(f[1] + ": " + texto);
+                    final String t = texto, de = f[1];
+                    SwingUtilities.invokeLater(() -> burbuja(de, t, false));
                 } else if (line.startsWith(Protocol.HISTORY_DATA + "|")) {
-                    mostrar("[historial] " + line);
+                    final String l = line;
+                    SwingUtilities.invokeLater(() -> aviso("historial: " + l));
                 } else {
-                    mostrar(line);
+                    final String l = line;
+                    SwingUtilities.invokeLater(() -> aviso(l));
                 }
             }
         } catch (IOException ex) {
-            mostrar("conexion cerrada");
+            SwingUtilities.invokeLater(() -> aviso("conexion cerrada"));
         }
     }
 
     private void enviar() {
-        if (out == null) { mostrar("primero conecta"); return; }
+        if (out == null) { aviso("primero conecta"); return; }
         String to = destino.getText().trim();
         String texto = mensaje.getText().trim();
         if (to.isEmpty() || texto.isEmpty()) return;
@@ -112,26 +199,22 @@ public class ChatDesktop extends JFrame {
             if (claveActual != null) payload = Crypto.cifrar(texto, claveActual);
             out.write(Protocol.build(Protocol.MSG, myId, to, payload));
             out.flush();
-            mostrar("yo -> " + to + ": " + texto);
+            burbuja("yo -> " + to, texto, true);
             mensaje.setText("");
         } catch (Exception ex) {
-            mostrar("error al enviar: " + ex.getMessage());
+            aviso("error al enviar: " + ex.getMessage());
         }
     }
 
     private void emitirQr() {
-        if (out == null) { mostrar("primero conecta"); return; }
+        if (out == null) { aviso("primero conecta"); return; }
         try {
             out.write(Protocol.build(Protocol.CLONE_QR, myId, "REQUEST"));
             out.flush();
-            mostrar("token de clonado solicitado, revisa el QR en /tmp/clone_qr.png");
+            aviso("token de clonado solicitado");
         } catch (IOException ex) {
-            mostrar("error al pedir QR: " + ex.getMessage());
+            aviso("error al pedir QR: " + ex.getMessage());
         }
-    }
-
-    private void mostrar(String texto) {
-        SwingUtilities.invokeLater(() -> chat.append(texto + "\n"));
     }
 
     public static void main(String[] args) {

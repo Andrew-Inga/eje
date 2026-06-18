@@ -157,6 +157,11 @@ levantar.sh que arranca los tres nodos de una vez.
   y las burbujas a cada lado. Es la mejor evidencia de funcionamiento.
 - imagenes/gui-qr.png: captura real del boton Mi QR abriendo la ventana con el QR
   de clonado del chat de ana. Evidencia de que el clonado por QR funciona en la GUI.
+- imagenes/qr-escaneado-celular.png: el QR escaneado con un celular muestra el
+  contenido decodificado 127.0.0.1:8899:TK221665498 (host:puerto:token). Confirma
+  que el QR codifica bien la informacion. Nota: el QR no es para la camara del
+  telefono sino para que otro cliente Dog Messenger lo lea con el boton Leer QR;
+  por eso el celular solo muestra el texto.
 - imagenes/logo-dog.png: logo del Dog Messenger (del enunciado).
 
 Faltaria, si se quiere, una captura del nodo Go imprimiendo un comprobante y una

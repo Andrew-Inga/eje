@@ -1,0 +1,25 @@
+sequenceDiagram
+    participant C as Client
+    participant J as Message Node (Java)
+    participant P as File Node (Python)
+    participant G as Sales Node (Go)
+    C->>J: REGISTER id tipo
+    J-->>C: ACK registered
+    Note over C,J: Text message (encrypted)
+    C->>J: MSG from to ciphertext
+    J-->>C: delivered only to target
+    Note over C,P: File transfer
+    C->>J: FILE_BEGIN / FILE_CHUNK / FILE_END
+    J->>P: forwards chunks
+    P-->>J: ACK file saved
+    J-->>C: file received
+    Note over C,G: Sale
+    C->>J: SALE client action data
+    J->>G: forwards sale
+    G-->>J: receipt / report
+    J-->>C: MSG VentasBot ...
+    Note over C,J: QR clone
+    C->>J: CLONE_QR emisor REQUEST
+    J-->>C: CLONE_QR emisor token
+    C->>J: HISTORY_REQ token
+    J-->>C: HISTORY_DATA + ACK history_end

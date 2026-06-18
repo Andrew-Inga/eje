@@ -1,0 +1,16 @@
+graph TD
+    D["Desktop client<br/>Java Swing"]
+    M["Mobile client<br/>Kotlin Android"]
+    J["MESSAGE NODE<br/>Java NIO - port 8899<br/>routing, groups, history, QR, E2E"]
+    P["FILE NODE<br/>Python - port 8081"]
+    G["SALES NODE<br/>Go - port 8082"]
+    D <--> J
+    M <--> J
+    J <--> P
+    J <--> G
+    classDef cli fill:#dcf8c6,stroke:#7cb342,stroke-width:2px,color:#1a1a2e;
+    classDef core fill:#217ad3,stroke:#15538f,stroke-width:2px,color:#fff;
+    classDef node fill:#ffe0b2,stroke:#e89b3b,stroke-width:2px,color:#1a1a2e;
+    class D,M cli;
+    class J core;
+    class P,G node;

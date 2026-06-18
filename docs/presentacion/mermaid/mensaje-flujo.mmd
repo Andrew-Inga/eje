@@ -1,0 +1,10 @@
+graph LR
+    A["Sender ana<br/>1. types plain text<br/>2. encrypts with AES"]
+    J["Message Node<br/>3. only routes ciphertext<br/>never sees content"]
+    B["Receiver beto<br/>4. decrypts with same key<br/>5. reads: hola beto"]
+    A -->|ciphertext| J
+    J -->|ciphertext| B
+    classDef cli fill:#dcf8c6,stroke:#7cb342,stroke-width:2px,color:#1a1a2e;
+    classDef core fill:#217ad3,stroke:#15538f,stroke-width:2px,color:#fff;
+    class A,B cli;
+    class J core;

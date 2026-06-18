@@ -190,9 +190,22 @@ public class ChatDesktop extends JFrame {
                         SwingUtilities.invokeLater(() -> mostrarQr(token));
                     }
                 } else if (line.startsWith(Protocol.HISTORY_DATA + "|")) {
+                    // HISTORY_DATA|emisor|MSG|from|to|payload  (payload cifrado si hay clave)
                     String[] f = Protocol.parse(line, 3);
-                    final String l = f.length >= 3 ? f[2] : line;
-                    SwingUtilities.invokeLater(() -> burbuja("clon", l, false));
+                    String interno = f.length >= 3 ? f[2] : line;
+                    String quien = "clon", texto = interno;
+                    if (interno.startsWith(Protocol.MSG + "|")) {
+                        String[] m = Protocol.parse(interno, 4);
+                        if (m.length >= 4) {
+                            quien = m[1] + " -> " + m[2];
+                            texto = m[3];
+                            if (claveActual != null) {
+                                try { texto = Crypto.descifrar(texto, claveActual); } catch (Exception ig) {}
+                            }
+                        }
+                    }
+                    final String q = quien, t = texto;
+                    SwingUtilities.invokeLater(() -> burbuja(q, t, false));
                 } else {
                     final String l = line;
                     SwingUtilities.invokeLater(() -> aviso(l));

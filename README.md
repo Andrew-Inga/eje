@@ -233,16 +233,28 @@ tipo mobile y habla el mismo protocolo y cifrado que el desktop (sockets nativos
 de Java, sin frameworks de comunicacion; ZXing solo para el QR). Lo importante del
 movil: escanea el QR del desktop con la camara para clonar su chat.
 
-Compilar (necesita el JDK 17-21 del Android Studio, no el Java del sistema):
+Forma facil (un solo comando): enciende el emulador, compila, instala y abre la app.
+
+```
+bash levantar-movil.sh
+```
+
+Requiere Android Studio instalado (SDK + un emulador creado). Los nodos servidores
+se levantan aparte con bash levantar.sh.
+
+En la app, el host depende de donde corre:
+- Emulador en la misma Mac: host 10.0.2.2 (el emulador no ve 127.0.0.1 de la PC).
+- Telefono real en la misma WiFi: la IP LAN de la PC (ej. ipconfig getifaddr en0).
+Puerto 8899, un id y una clave compartida (la misma que el desktop para leerse).
+
+Forma manual de compilar (necesita el JDK 17-21 de Android Studio, no el del sistema):
 
 ```
 cd mobile
-./gradlew :app:assembleDebug
+JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew :app:assembleDebug
 ```
 
-El APK queda en mobile/app/build/outputs/apk/debug/app-debug.apk. El telefono o
-emulador y la PC deben estar en la misma red WiFi; en la app se pone la IP LAN de
-la PC que corre los nodos (no 127.0.0.1) y el puerto 8899.
+El APK queda en mobile/app/build/outputs/apk/debug/app-debug.apk.
 
 ## Tests
 

@@ -170,6 +170,9 @@ levantar.sh que arranca los tres nodos de una vez.
   de clonado del chat de ana. Evidencia de que el clonado por QR funciona en la GUI.
 - imagenes/grupos-chat.png: captura de un grupo (pc4) con tres usuarios reales
   (melissa, andrew, junior): melissa envia al grupo y andrew y junior reciben.
+- imagenes/movil-chat.png: el cliente movil (Kotlin, izquierda) y el desktop (Java,
+  derecha) chateando en ambos sentidos con cifrado E2E. Prueba que movil y desktop
+  interoperan a traves del nodo de mensajes.
 - imagenes/ventas-chat.png: captura del modulo de ventas funcionando en el chat:
   registrar cliente, comprar (comprobante) y reporte de metricas, todo via VentasBot.
 - imagenes/logo-dog.png: logo del Dog Messenger (del enunciado).

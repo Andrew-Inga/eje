@@ -163,7 +163,9 @@ java -cp "out:lib/*" dogmsg.ChatDesktop
 ```
 
 Se conecta poniendo host, puerto, id y clave; luego se escribe el id del destino
-y el mensaje. El boton QR pide el token para clonar el chat en otro equipo.
+y el mensaje. Botones de clonado por QR:
+- Mi QR: pide el token al servidor y muestra el QR de este chat en una ventana.
+- Leer QR: abre un PNG de QR de otro equipo y clona ese chat (carga su historial).
 Hay que ejecutarlo desde la carpeta java para que encuentre assets/dog.png.
 
 ## Nodo de imagenes y archivos (Python)

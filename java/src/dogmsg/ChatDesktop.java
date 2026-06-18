@@ -31,6 +31,8 @@ public class ChatDesktop extends JFrame {
     private BufferedReader in;
     private String myId;
     private String claveActual;
+    private String hostActual;
+    private int puertoActual;
 
     public ChatDesktop() {
         super("Dog Messenger");
@@ -105,12 +107,14 @@ public class ChatDesktop extends JFrame {
         JButton enviar = new JButton("Enviar");
         enviar.setBackground(VERDE);
         enviar.setForeground(Color.WHITE);
-        JButton qr = new JButton("QR");
+        JButton qr = new JButton("Mi QR");
+        JButton leer = new JButton("Leer QR");
         p.add(lblOscuro("para")); p.add(destino);
-        p.add(mensaje); p.add(enviar); p.add(qr);
+        p.add(mensaje); p.add(enviar); p.add(qr); p.add(leer);
         enviar.addActionListener(e -> enviar());
         mensaje.addActionListener(e -> enviar());
         qr.addActionListener(e -> emitirQr());
+        leer.addActionListener(e -> leerQr());
         return p;
     }
 
@@ -154,6 +158,8 @@ public class ChatDesktop extends JFrame {
             out = new BufferedWriter(new OutputStreamWriter(s.getOutputStream(), StandardCharsets.UTF_8));
             in = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
             myId = id;
+            hostActual = host;
+            puertoActual = port;
             claveActual = clave.getText().trim().isEmpty() ? null : clave.getText().trim();
             out.write(Protocol.build(Protocol.REGISTER, myId, "desktop"));
             out.flush();
@@ -176,9 +182,17 @@ public class ChatDesktop extends JFrame {
                     }
                     final String t = texto, de = f[1];
                     SwingUtilities.invokeLater(() -> burbuja(de, t, false));
+                } else if (line.startsWith(Protocol.CLONE_QR + "|")) {
+                    // el servidor devolvio el token: generar y mostrar el QR
+                    String[] f = Protocol.parse(line, 3);
+                    if (f.length >= 3) {
+                        final String token = f[2];
+                        SwingUtilities.invokeLater(() -> mostrarQr(token));
+                    }
                 } else if (line.startsWith(Protocol.HISTORY_DATA + "|")) {
-                    final String l = line;
-                    SwingUtilities.invokeLater(() -> aviso("historial: " + l));
+                    String[] f = Protocol.parse(line, 3);
+                    final String l = f.length >= 3 ? f[2] : line;
+                    SwingUtilities.invokeLater(() -> burbuja("clon", l, false));
                 } else {
                     final String l = line;
                     SwingUtilities.invokeLater(() -> aviso(l));
@@ -206,14 +220,53 @@ public class ChatDesktop extends JFrame {
         }
     }
 
+    // Pide el token al servidor; cuando llega, escuchar() llama a mostrarQr().
     private void emitirQr() {
         if (out == null) { aviso("primero conecta"); return; }
         try {
             out.write(Protocol.build(Protocol.CLONE_QR, myId, "REQUEST"));
             out.flush();
-            aviso("token de clonado solicitado");
+            aviso("generando QR para clonar este chat...");
         } catch (IOException ex) {
             aviso("error al pedir QR: " + ex.getMessage());
+        }
+    }
+
+    // Genera la imagen QR con host:puerto:token y la muestra en una ventana.
+    private void mostrarQr(String token) {
+        try {
+            String contenido = hostActual + ":" + puertoActual + ":" + token;
+            String ruta = "/tmp/qr_" + myId + ".png";
+            QrClone.generar(contenido, ruta);
+            BufferedImage img = ImageIO.read(new File(ruta));
+
+            JDialog d = new JDialog(this, "Escanea para clonar el chat de " + myId, true);
+            d.setLayout(new BorderLayout());
+            d.add(new JLabel(new ImageIcon(img)), BorderLayout.CENTER);
+            JLabel pie = new JLabel("Abre este QR desde otro equipo con el boton Leer QR", SwingConstants.CENTER);
+            pie.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
+            d.add(pie, BorderLayout.SOUTH);
+            d.pack();
+            d.setLocationRelativeTo(this);
+            d.setVisible(true);
+        } catch (Exception ex) {
+            aviso("error al generar QR: " + ex.getMessage());
+        }
+    }
+
+    // Lee un PNG de QR, se conecta al chat del emisor y clona su historial.
+    private void leerQr() {
+        if (out == null) { aviso("primero conecta"); return; }
+        JFileChooser fc = new JFileChooser("/tmp");
+        if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+        try {
+            String contenido = QrClone.leer(fc.getSelectedFile().getAbsolutePath());
+            String token = contenido.split(":")[2];
+            out.write(Protocol.build(Protocol.HISTORY_REQ, token));
+            out.flush();
+            aviso("clonando chat con token " + token + "...");
+        } catch (Exception ex) {
+            aviso("no se pudo leer el QR: " + ex.getMessage());
         }
     }
 

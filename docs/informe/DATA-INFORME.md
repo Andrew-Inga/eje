@@ -169,6 +169,8 @@ levantar.sh que arranca los tres nodos de una vez.
   y las burbujas a cada lado. Es la mejor evidencia de funcionamiento.
 - imagenes/gui-qr.png: captura real del boton Mi QR abriendo la ventana con el QR
   de clonado del chat de ana. Evidencia de que el clonado por QR funciona en la GUI.
+- imagenes/grupos-chat.png: captura de un grupo (pc4) con tres usuarios reales
+  (melissa, andrew, junior): melissa envia al grupo y andrew y junior reciben.
 - imagenes/ventas-chat.png: captura del modulo de ventas funcionando en el chat:
   registrar cliente, comprar (comprobante) y reporte de metricas, todo via VentasBot.
 - imagenes/logo-dog.png: logo del Dog Messenger (del enunciado).

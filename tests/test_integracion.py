@@ -88,23 +88,72 @@ class TestIntegracion(unittest.TestCase):
         self.assertIn("MSG|ana|beto|hola integracion", recibido)
         ana.close(); beto.close()
 
-    def test_2_venta_via_go(self):
+    def test_2_grupo(self):
+        a = self.conectar("ga")
+        b = self.conectar("gb")
+        c = self.conectar("gc")
+        a.sendall(b"GROUP_CREATE|equipo|ga,gb,gc\n")
+        time.sleep(0.3)
+        a.sendall(b"GROUP_MSG|ga|equipo|hola equipo\n")
+        rb = linea(b, "hola equipo")
+        rc = linea(c, "hola equipo")
+        self.assertIn("GROUP_MSG|ga|equipo|hola equipo", rb)
+        self.assertIn("GROUP_MSG|ga|equipo|hola equipo", rc)
+        a.close(); b.close(); c.close()
+
+    def test_3_venta_completa(self):
         cli = self.conectar("cliente1")
+        cli.sendall(b"SALE|cliente1|REGISTRAR_CLIENTE|cliente1@uni.pe\n")
+        self.assertIn("registrado", linea(cli, "registrado"))
         cli.sendall(b"SALE|cliente1|COMPRAR|Polo\n")
-        recibido = linea(cli, "COMPROBANTE")
-        self.assertIn("COMPROBANTE", recibido)
+        self.assertIn("COMPROBANTE", linea(cli, "COMPROBANTE"))
+        cli.sendall(b"SALE|cliente1|SEGUIMIENTO|0001\n")
+        self.assertIn("preparaci", linea(cli, "preparaci"))
+        cli.sendall(b"SALE|cliente1|REPORTE|-\n")
+        self.assertIn("METRICAS", linea(cli, "METRICAS"))
         cli.close()
 
-    def test_3_archivo_via_python(self):
-        ruta = "/tmp/it_muestra.bin"
-        with open(ruta, "wb") as f:
-            f.write(bytes(range(256)) * 16)  # 4096 bytes, varios chunks
-        resp = file_client.enviar("127.0.0.1", PY_PORT, "ana", "beto", ruta)
-        self.assertIn("archivo guardado", resp)
-        with open("/tmp/archivos_recibidos/it_muestra.bin", "rb") as f:
+    def test_4_archivo_por_el_chat(self):
+        # el archivo viaja por el servidor Java, que lo reenvia al nodo Python
+        import base64
+        contenido = bytes(range(256)) * 16  # 4096 bytes
+        emisor = self.conectar("fa")
+        receptor = self.conectar("fb")
+        nombre = "doc_it.bin"
+        tid = "fa-" + nombre
+        emisor.sendall(("FILE_BEGIN|fa|fb|%s|%d|file\n" % (nombre, len(contenido))).encode())
+        time.sleep(0.2)
+        seq = 0
+        for i in range(0, len(contenido), 1024):
+            trozo = contenido[i:i+1024]
+            b64 = base64.b64encode(trozo).decode()
+            emisor.sendall(("FILE_CHUNK|%s|%d|%s\n" % (tid, seq, b64)).encode())
+            seq += 1
+        emisor.sendall(("FILE_END|%s\n" % tid).encode())
+        # el receptor recibe el aviso de archivo por el chat
+        aviso = linea(receptor, "archivo recibido", 4.0)
+        self.assertIn("archivo recibido", aviso)
+        # y el nodo Python guardo el archivo identico
+        time.sleep(0.4)
+        with open("/tmp/archivos_recibidos/" + nombre, "rb") as f:
             datos = f.read()
-        self.assertEqual(len(datos), 4096)
-        os.remove(ruta)
+        self.assertEqual(datos, contenido)
+        emisor.close(); receptor.close()
+
+    def test_5_clonado_qr(self):
+        ana = self.conectar("qa")
+        ana.sendall(b"MSG|qa|qb|hola historial\n")
+        time.sleep(0.2)
+        ana.sendall(b"CLONE_QR|qa|REQUEST\n")
+        resp = linea(ana, "CLONE_QR|qa|")
+        token = resp.split("CLONE_QR|qa|")[1].split("\n")[0].strip()
+        self.assertTrue(token.startswith("TK"))
+        # otro cliente clona con el token
+        clon = self.conectar("qa-clon")
+        clon.sendall(("HISTORY_REQ|%s\n" % token).encode())
+        hist = linea(clon, "hola historial", 3.0)
+        self.assertIn("hola historial", hist)
+        ana.close(); clon.close()
 
 
 if __name__ == "__main__":

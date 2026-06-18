@@ -29,6 +29,11 @@ public class MessageServer {
     private final Map<SocketChannel, Deque<ByteBuffer>> outq = new HashMap<>();
     private final Map<SocketChannel, String> idByChannel = new HashMap<>();
 
+    // transferencias de archivo en curso: puente abierto hacia el nodo Python
+    private final Map<String, java.io.BufferedWriter> fileBridges = new ConcurrentHashMap<>();
+    private final Map<String, String[]> fileDest = new ConcurrentHashMap<>(); // transferId -> {from,to,nombre}
+    private static final int PYTHON_PORT = 8081;
+
     public MessageServer(int port) { this.port = port; }
 
     public static void main(String[] args) throws IOException {
@@ -156,7 +161,46 @@ public class MessageServer {
                     send(sc, Protocol.build(Protocol.ACK, "Error: Nodo de ventas offline."));
                 }
             }
-            // FILE_* va al nodo Python, SALE va al nodo Go (pendiente del grupo)
+            case Protocol.FILE_BEGIN -> {
+                // FILE_BEGIN|from|to|nombre|bytes|tipo -> abrir puente al nodo Python
+                String[] g = Protocol.parse(line, 6);
+                String from = g[1], to = g[2], nombre = g[3];
+                String tid = from + "-" + nombre;
+                try {
+                    java.net.Socket py = new java.net.Socket("127.0.0.1", PYTHON_PORT);
+                    var w = new java.io.BufferedWriter(new java.io.OutputStreamWriter(py.getOutputStream()));
+                    w.write(line + "\n");
+                    w.flush();
+                    fileBridges.put(tid, w);
+                    fileDest.put(tid, new String[]{from, to, nombre});
+                    System.out.println("[file] inicia " + tid + " -> " + to);
+                } catch (Exception e) {
+                    send(sc, Protocol.build(Protocol.ACK, "Error: nodo de archivos offline"));
+                }
+            }
+            case Protocol.FILE_CHUNK -> {
+                // FILE_CHUNK|transferId|seq|b64 -> reenviar el trozo al Python
+                var w = fileBridges.get(f[1]);
+                if (w != null) {
+                    try { w.write(line + "\n"); w.flush(); } catch (Exception ignored) {}
+                }
+            }
+            case Protocol.FILE_END -> {
+                // FILE_END|transferId -> cerrar el puente y avisar al destinatario
+                String tid = f[1];
+                var w = fileBridges.remove(tid);
+                String[] d = fileDest.remove(tid);
+                if (w != null) {
+                    try { w.write(line + "\n"); w.flush(); w.close(); } catch (Exception ignored) {}
+                }
+                if (d != null) {
+                    String aviso = Protocol.build(Protocol.MSG, d[0], d[1], "[archivo recibido: " + d[2] + "]");
+                    history.computeIfAbsent(d[1], k -> new ArrayList<>()).add(aviso.trim());
+                    deliver(d[1], aviso);
+                    send(sc, Protocol.build(Protocol.ACK, "archivo enviado: " + d[2]));
+                }
+            }
+            // SALE va al nodo Go
             default -> System.out.println("[?] comando no manejado: " + line);
         }
     }

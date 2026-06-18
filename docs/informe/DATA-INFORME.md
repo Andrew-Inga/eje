@@ -25,8 +25,8 @@ Reparto:
 |---|---|---|
 | Chat desktop y movil con id de usuario | Hecho | ChatDesktop.java, ChatClient.java |
 | Clonar chat por QR | Hecho | QrClone.java + boton Mi QR / Leer QR |
-| Grupos de chat | Hecho | MessageServer GROUP_CREATE / GROUP_MSG |
-| Envio de texto, imagenes y archivos | Hecho | nodo Python file_node.py |
+| Grupos de chat | Hecho | boton Grupo en la GUI + GROUP_CREATE / GROUP_MSG |
+| Envio de texto, imagenes y archivos | Hecho | boton Archivo en la GUI: el servidor Java reenvia los trozos al nodo Python |
 | Actualizar historial al clonar | Hecho | HISTORY_REQ con token |
 | Encriptacion punto a punto | Hecho | Crypto.java (AES) |
 | Modulo de ventas en un nodo | Hecho | nodo Go main.go |
@@ -143,8 +143,9 @@ Se escribieron pruebas automaticas con unittest de Python:
 - test_file_node: envia un binario de varios trozos y verifica que el archivo
   reensamblado es identico byte a byte al original.
 - test_integracion: levanta los tres nodos reales (Java, Go, Python) y verifica
-  tres flujos: mensaje dirigido, venta via Go reinyectada al chat, y archivo via
-  Python.
+  los cinco flujos del enunciado: mensaje dirigido, grupos, venta completa
+  (registrar, comprar, seguimiento, reporte), archivo por el chat (Java reenvia los
+  trozos al Python) y clonado por QR con historial.
 
 Comando para correrlas:
 
@@ -152,7 +153,7 @@ Comando para correrlas:
 python3 -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-Resultado: 4 pruebas, todas pasan (Ran 4 tests ... OK).
+Resultado: 6 pruebas, todas pasan (Ran 6 tests ... OK).
 
 Tambien hay demos manuales: CloneDemo para el clonado por QR, y el script
 levantar.sh que arranca los tres nodos de una vez.
@@ -168,11 +169,6 @@ levantar.sh que arranca los tres nodos de una vez.
   y las burbujas a cada lado. Es la mejor evidencia de funcionamiento.
 - imagenes/gui-qr.png: captura real del boton Mi QR abriendo la ventana con el QR
   de clonado del chat de ana. Evidencia de que el clonado por QR funciona en la GUI.
-- imagenes/qr-escaneado-celular.png: el QR escaneado con un celular muestra el
-  contenido decodificado 127.0.0.1:8899:TK221665498 (host:puerto:token). Confirma
-  que el QR codifica bien la informacion. Nota: el QR no es para la camara del
-  telefono sino para que otro cliente Dog Messenger lo lea con el boton Leer QR;
-  por eso el celular solo muestra el texto.
 - imagenes/ventas-chat.png: captura del modulo de ventas funcionando en el chat:
   registrar cliente, comprar (comprobante) y reporte de metricas, todo via VentasBot.
 - imagenes/logo-dog.png: logo del Dog Messenger (del enunciado).

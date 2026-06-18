@@ -113,14 +113,84 @@ public class ChatDesktop extends JFrame {
         JButton qr = new JButton("Mi QR");
         JButton leer = new JButton("Leer QR");
         JButton ventas = new JButton("Ventas");
+        JButton archivo = new JButton("Archivo");
+        JButton grupo = new JButton("Grupo");
         p.add(lblOscuro("para")); p.add(destino);
         p.add(mensaje); p.add(enviar); p.add(qr); p.add(leer); p.add(ventas);
+        p.add(archivo); p.add(grupo);
         enviar.addActionListener(e -> enviar());
         mensaje.addActionListener(e -> enviar());
         qr.addActionListener(e -> emitirQr());
         leer.addActionListener(e -> leerQr());
         ventas.addActionListener(e -> abrirVentas());
+        archivo.addActionListener(e -> enviarArchivo());
+        grupo.addActionListener(e -> abrirGrupo());
         return p;
+    }
+
+    // Parte un archivo en trozos base64 y lo manda al destinatario via el chat.
+    private void enviarArchivo() {
+        if (out == null) { aviso("primero conecta"); return; }
+        String to = destino.getText().trim();
+        if (to.isEmpty()) { aviso("escribe a quien en el campo para"); return; }
+        JFileChooser fc = new JFileChooser();
+        if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+        File f = fc.getSelectedFile();
+        new Thread(() -> {
+            try {
+                String nombre = f.getName();
+                long total = f.length();
+                String tipo = nombre.toLowerCase().matches(".*\\.(png|jpg|jpeg|gif)") ? "img" : "file";
+                String tid = myId + "-" + nombre;
+                out.write(Protocol.build(Protocol.FILE_BEGIN, myId, to, nombre, String.valueOf(total), tipo));
+                try (var in = new java.io.BufferedInputStream(new java.io.FileInputStream(f))) {
+                    byte[] buf = new byte[1024];
+                    int n, seq = 0;
+                    while ((n = in.read(buf)) > 0) {
+                        String b64 = java.util.Base64.getEncoder().encodeToString(java.util.Arrays.copyOf(buf, n));
+                        out.write(Protocol.build(Protocol.FILE_CHUNK, tid, String.valueOf(seq), b64));
+                        seq++;
+                    }
+                }
+                out.write(Protocol.build(Protocol.FILE_END, tid));
+                out.flush();
+                SwingUtilities.invokeLater(() -> burbuja("yo -> " + to, "[envie archivo: " + nombre + "]", true));
+            } catch (Exception ex) {
+                SwingUtilities.invokeLater(() -> aviso("error al enviar archivo: " + ex.getMessage()));
+            }
+        }).start();
+    }
+
+    // Crea un grupo y deja enviar un mensaje a todos sus miembros.
+    private void abrirGrupo() {
+        if (out == null) { aviso("primero conecta"); return; }
+        JTextField gid = new JTextField(10);
+        JTextField miembros = new JTextField(16);
+        JTextField texto = new JTextField(16);
+        JPanel form = new JPanel(new GridLayout(0, 1, 4, 4));
+        form.add(new JLabel("Nombre del grupo:")); form.add(gid);
+        form.add(new JLabel("Miembros (ids separados por coma):")); form.add(miembros);
+        form.add(new JLabel("Mensaje al grupo (opcional):")); form.add(texto);
+        int r = JOptionPane.showConfirmDialog(this, form, "Grupo - " + myId,
+            JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (r != JOptionPane.OK_OPTION) return;
+        try {
+            String g = gid.getText().trim();
+            String m = miembros.getText().trim();
+            if (g.isEmpty() || m.isEmpty()) { aviso("falta nombre o miembros"); return; }
+            out.write(Protocol.build(Protocol.GROUP_CREATE, g, m));
+            out.flush();
+            aviso("grupo creado: " + g + " (" + m + ")");
+            String t = texto.getText().trim();
+            if (!t.isEmpty()) {
+                String payload = claveActual != null ? Crypto.cifrar(t, claveActual) : t;
+                out.write(Protocol.build(Protocol.GROUP_MSG, myId, g, payload));
+                out.flush();
+                burbuja("yo -> grupo " + g, t, true);
+            }
+        } catch (Exception ex) {
+            aviso("error en grupo: " + ex.getMessage());
+        }
     }
 
     // Mini formulario de ventas: arma el comando SALE y lo manda al nodo de ventas.
@@ -217,6 +287,15 @@ public class ChatDesktop extends JFrame {
                     }
                     final String t = texto, de = f[1];
                     SwingUtilities.invokeLater(() -> burbuja(de, t, false));
+                } else if (line.startsWith(Protocol.GROUP_MSG + "|")) {
+                    // GROUP_MSG|from|gid|payload
+                    String[] f = Protocol.parse(line, 4);
+                    String texto = f.length > 3 ? f[3] : "";
+                    if (claveActual != null) {
+                        try { texto = Crypto.descifrar(texto, claveActual); } catch (Exception ig) {}
+                    }
+                    final String t = texto, de = f[1], g = f[2];
+                    SwingUtilities.invokeLater(() -> burbuja(de + " (grupo " + g + ")", t, false));
                 } else if (line.startsWith(Protocol.CLONE_QR + "|")) {
                     // el servidor devolvio el token: generar y mostrar el QR
                     String[] f = Protocol.parse(line, 3);

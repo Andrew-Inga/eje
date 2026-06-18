@@ -113,10 +113,18 @@ Mensaje 1 a 1 con cifrado:
 El nodo nunca ve el texto en claro: ahi esta el punto a punto.
 
 Clonado por QR:
-1. El usuario pide su QR; el servidor genera un token y lo asocia a su id.
-2. Se dibuja una imagen QR con host, puerto y token.
-3. Otro equipo lee el QR, se conecta y manda HISTORY_REQ con el token.
-4. El servidor resuelve el token al id del emisor y le envia su historial.
+1. El usuario presiona Mi QR; el servidor genera un token y lo asocia a su id.
+2. La GUI dibuja una imagen QR con host, puerto y token, y guarda el PNG en la
+   carpeta java/qr/ (facil de encontrar para la demo).
+3. Otro equipo presiona Leer QR, elige ese PNG, lo decodifica y manda HISTORY_REQ
+   con el token.
+4. El servidor resuelve el token al id del emisor y le envia su historial, que
+   aparece clonado en la ventana destino.
+
+Aclaracion para el informe: el QR esta pensado para que otro cliente Dog Messenger
+lo lea con el boton Leer QR. Si se escanea con la camara de un celular, el telefono
+solo muestra el texto host:puerto:token porque no es una app del sistema; eso
+confirma que el QR codifica bien la informacion (ver imagen qr-escaneado-celular.png).
 
 Envio de archivo:
 1. El emisor parte el archivo en trozos de 1024 bytes y los codifica en base64.

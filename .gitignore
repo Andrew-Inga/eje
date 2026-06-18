@@ -23,3 +23,6 @@ clone_qr.png
 # Datos de runtime del nodo de archivos
 archivos_recibidos/
 *.bin
+
+# QR generados por la GUI
+qr/

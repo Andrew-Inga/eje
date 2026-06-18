@@ -236,18 +236,23 @@ public class ChatDesktop extends JFrame {
     private void mostrarQr(String token) {
         try {
             String contenido = hostActual + ":" + puertoActual + ":" + token;
-            String ruta = "/tmp/qr_" + myId + ".png";
+            // guardar en la carpeta qr/ del proyecto, facil de encontrar
+            File carpeta = new File("qr");
+            carpeta.mkdirs();
+            String ruta = new File(carpeta, "qr_" + myId + ".png").getAbsolutePath();
             QrClone.generar(contenido, ruta);
             BufferedImage img = ImageIO.read(new File(ruta));
 
             JDialog d = new JDialog(this, "Escanea para clonar el chat de " + myId, true);
             d.setLayout(new BorderLayout());
             d.add(new JLabel(new ImageIcon(img)), BorderLayout.CENTER);
-            JLabel pie = new JLabel("Abre este QR desde otro equipo con el boton Leer QR", SwingConstants.CENTER);
+            JLabel pie = new JLabel("<html>Guardado en: " + ruta +
+                "<br>Desde otro equipo, abre este PNG con el boton Leer QR</html>", SwingConstants.CENTER);
             pie.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
             d.add(pie, BorderLayout.SOUTH);
             d.pack();
             d.setLocationRelativeTo(this);
+            aviso("QR guardado en " + ruta);
             d.setVisible(true);
         } catch (Exception ex) {
             aviso("error al generar QR: " + ex.getMessage());
@@ -257,7 +262,7 @@ public class ChatDesktop extends JFrame {
     // Lee un PNG de QR, se conecta al chat del emisor y clona su historial.
     private void leerQr() {
         if (out == null) { aviso("primero conecta"); return; }
-        JFileChooser fc = new JFileChooser("/tmp");
+        JFileChooser fc = new JFileChooser(new File("qr").exists() ? "qr" : ".");
         if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
         try {
             String contenido = QrClone.leer(fc.getSelectedFile().getAbsolutePath());

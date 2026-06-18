@@ -109,13 +109,45 @@ public class ChatDesktop extends JFrame {
         enviar.setForeground(Color.WHITE);
         JButton qr = new JButton("Mi QR");
         JButton leer = new JButton("Leer QR");
+        JButton ventas = new JButton("Ventas");
         p.add(lblOscuro("para")); p.add(destino);
-        p.add(mensaje); p.add(enviar); p.add(qr); p.add(leer);
+        p.add(mensaje); p.add(enviar); p.add(qr); p.add(leer); p.add(ventas);
         enviar.addActionListener(e -> enviar());
         mensaje.addActionListener(e -> enviar());
         qr.addActionListener(e -> emitirQr());
         leer.addActionListener(e -> leerQr());
+        ventas.addActionListener(e -> abrirVentas());
         return p;
+    }
+
+    // Mini formulario de ventas: arma el comando SALE y lo manda al nodo de ventas.
+    // La respuesta del VentasBot llega al chat como un mensaje normal.
+    private void abrirVentas() {
+        if (out == null) { aviso("primero conecta"); return; }
+        String[] acciones = {"REGISTRAR_CLIENTE", "COMPRAR", "SEGUIMIENTO", "REPORTE"};
+        JComboBox<String> accion = new JComboBox<>(acciones);
+        JTextField dato = new JTextField(16);
+
+        JPanel form = new JPanel(new GridLayout(0, 1, 4, 4));
+        form.add(new JLabel("Accion:"));
+        form.add(accion);
+        form.add(new JLabel("Dato (correo, producto o comprobante):"));
+        form.add(dato);
+
+        int r = JOptionPane.showConfirmDialog(this, form, "Ventas - " + myId,
+            JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (r != JOptionPane.OK_OPTION) return;
+
+        try {
+            String acc = (String) accion.getSelectedItem();
+            String d = dato.getText().trim();
+            if (d.isEmpty()) d = "-";
+            out.write(Protocol.build(Protocol.SALE, myId, acc, d));
+            out.flush();
+            aviso("venta enviada: " + acc + " " + d);
+        } catch (IOException ex) {
+            aviso("error en ventas: " + ex.getMessage());
+        }
     }
 
     private JLabel lblOscuro(String t) {
@@ -218,10 +250,19 @@ public class ChatDesktop extends JFrame {
 
     private void enviar() {
         if (out == null) { aviso("primero conecta"); return; }
-        String to = destino.getText().trim();
         String texto = mensaje.getText().trim();
-        if (to.isEmpty() || texto.isEmpty()) return;
+        if (texto.isEmpty()) return;
         try {
+            // si se escribe un comando crudo (SALE|, HISTORY_REQ|) se manda tal cual
+            if (texto.startsWith(Protocol.SALE + "|") || texto.startsWith(Protocol.HISTORY_REQ + "|")) {
+                out.write(texto + "\n");
+                out.flush();
+                aviso("enviado: " + texto);
+                mensaje.setText("");
+                return;
+            }
+            String to = destino.getText().trim();
+            if (to.isEmpty()) { aviso("escribe a quien en el campo para"); return; }
             String payload = texto;
             if (claveActual != null) payload = Crypto.cifrar(texto, claveActual);
             out.write(Protocol.build(Protocol.MSG, myId, to, payload));

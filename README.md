@@ -80,6 +80,20 @@ Reglas para todos:
 - No subir binarios ni temporales (`.class`, `__pycache__`, `out/`, etc.).
 - Probar en LAN y WIFI con varias PCs, no solo en localhost.
 
+## Levantar todo de una vez
+
+Un solo comando compila y arranca los tres nodos (Java, Go, Python):
+
+```
+bash levantar.sh
+```
+
+Deja esa terminal abierta (Ctrl+C detiene todo) y abre los clientes en otra:
+
+```
+cd java && java -cp "out:lib/*" dogmsg.ChatDesktop
+```
+
 ## Nodo de mensajes (Java)
 
 Compilar y correr el servidor (los jar de ZXing van en java/lib):

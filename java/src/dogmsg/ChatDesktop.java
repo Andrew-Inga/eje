@@ -241,6 +241,13 @@ public class ChatDesktop extends JFrame {
                     }
                     final String q = quien, t = texto;
                     SwingUtilities.invokeLater(() -> burbuja(q, t, false));
+                } else if (line.startsWith(Protocol.ACK + "|METRICAS|")) {
+                    // reporte de ventas: mostrarlo como burbuja del VentasBot
+                    final String rep = Protocol.parse(line, 3)[2];
+                    SwingUtilities.invokeLater(() -> burbuja("VentasBot", "Reporte: " + rep, false));
+                } else if (line.startsWith(Protocol.ACK + "|")) {
+                    final String l = Protocol.parse(line, 2).length > 1 ? Protocol.parse(line, 2)[1] : line;
+                    SwingUtilities.invokeLater(() -> aviso(l));
                 } else {
                     final String l = line;
                     SwingUtilities.invokeLater(() -> aviso(l));

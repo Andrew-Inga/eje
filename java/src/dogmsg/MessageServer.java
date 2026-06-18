@@ -146,9 +146,11 @@ public class MessageServer {
                     outGo.write(line + "\n");
                     outGo.flush();
                     
+                    // el nodo Go responde una linea por comando (MSG o ACK)
                     String respuestaGo = inGo.readLine();
                     if (respuestaGo != null && !respuestaGo.isBlank()) {
-                        handle(sc, respuestaGo); // Reinyecta la respuesta al chat
+                        // se entrega directo al cliente que pidio la venta, sea MSG o ACK
+                        send(sc, respuestaGo + "\n");
                     }
                 } catch (Exception e) {
                     send(sc, Protocol.build(Protocol.ACK, "Error: Nodo de ventas offline."));

@@ -121,10 +121,9 @@ Clonado por QR:
 4. El servidor resuelve el token al id del emisor y le envia su historial, que
    aparece clonado en la ventana destino.
 
-Aclaracion para el informe: el QR esta pensado para que otro cliente Dog Messenger
-lo lea con el boton Leer QR. Si se escanea con la camara de un celular, el telefono
-solo muestra el texto host:puerto:token porque no es una app del sistema; eso
-confirma que el QR codifica bien la informacion (ver imagen qr-escaneado-celular.png).
+Desde el movil (app Kotlin) el clonado es mas directo: el movil escanea el QR del
+desktop con la camara, extrae el token y pide el historial. Asi un movil clona el
+chat de un desktop, tal como pide el enunciado.
 
 Envio de archivo:
 1. El emisor parte el archivo en trozos de 1024 bytes y los codifica en base64.

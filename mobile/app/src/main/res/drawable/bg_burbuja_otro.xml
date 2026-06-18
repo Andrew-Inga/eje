@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Burbuja recibida: blanca, esquinas redondeadas -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/dog_burbuja_otro" />
+    <corners android:radius="12dp" />
+</shape>

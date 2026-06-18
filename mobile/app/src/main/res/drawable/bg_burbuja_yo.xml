@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Burbuja propia: verde claro, esquinas redondeadas -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/dog_burbuja_yo" />
+    <corners android:radius="12dp" />
+</shape>

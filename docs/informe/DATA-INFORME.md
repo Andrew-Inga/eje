@@ -23,7 +23,7 @@ Reparto:
 
 | Requisito | Estado | Donde |
 |---|---|---|
-| Chat desktop y movil con id de usuario | Hecho | ChatDesktop.java, ChatClient.java |
+| Chat desktop y movil con id de usuario | Hecho | ChatDesktop.java (desktop) y app Kotlin en mobile/ (movil, registra como mobile) |
 | Clonar chat por QR | Hecho | QrClone.java + boton Mi QR / Leer QR |
 | Grupos de chat | Hecho | boton Grupo en la GUI + GROUP_CREATE / GROUP_MSG |
 | Envio de texto, imagenes y archivos | Hecho | boton Archivo en la GUI: el servidor Java reenvia los trozos al nodo Python |

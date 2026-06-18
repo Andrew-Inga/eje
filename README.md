@@ -226,6 +226,24 @@ python3 python/src/file_node.py 8081
 python3 python/src/file_client.py 127.0.0.1 8081 ana beto /ruta/al/archivo
 ```
 
+## Cliente movil (Kotlin / Android)
+
+App Android en mobile/ que es el cliente movil del enunciado. Se registra como
+tipo mobile y habla el mismo protocolo y cifrado que el desktop (sockets nativos
+de Java, sin frameworks de comunicacion; ZXing solo para el QR). Lo importante del
+movil: escanea el QR del desktop con la camara para clonar su chat.
+
+Compilar (necesita el JDK 17-21 del Android Studio, no el Java del sistema):
+
+```
+cd mobile
+./gradlew :app:assembleDebug
+```
+
+El APK queda en mobile/app/build/outputs/apk/debug/app-debug.apk. El telefono o
+emulador y la PC deben estar en la misma red WiFi; en la app se pone la IP LAN de
+la PC que corre los nodos (no 127.0.0.1) y el puerto 8899.
+
 ## Tests
 
 ```

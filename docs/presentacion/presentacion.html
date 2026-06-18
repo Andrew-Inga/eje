@@ -179,13 +179,39 @@
   <div class="foot">Dog Messenger - CC4P1</div>
 </section>
 
+<!-- 12b. Mobile client -->
+<section class="slide">
+  <div class="bar"></div>
+  <span class="who">Mobile client (Kotlin / Android)</span>
+  <h2>The mobile side of the chat</h2>
+  <ul>
+    <li>Native Android app in Kotlin, registers as <code>mobile</code></li>
+    <li>Same protocol and same AES encryption as the desktop (byte compatible)</li>
+    <li>Only native sockets (<code>java.net.Socket</code>) on a background thread</li>
+    <li>Text, groups, sales and QR, just like the desktop</li>
+    <li><b>Scans the desktop QR with the camera</b> to clone its chat: this is what
+        the mobile adds over the desktop</li>
+  </ul>
+  <div class="foot">Dog Messenger - CC4P1</div>
+</section>
+
+<!-- 12c. Mobile screenshot -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>Mobile and desktop talking together</h2>
+  <img class="full" src="img/movil-chat.png" alt="mobile and desktop">
+  <p style="margin-top:14px; text-align:center;">The Kotlin mobile client (left) and the Java desktop (right) chat both ways with end-to-end encryption.</p>
+  <div class="foot">Dog Messenger - CC4P1</div>
+</section>
+
 <!-- 13. Demo -->
 <section class="slide center">
   <div class="bar"></div>
   <h1>Live demo</h1>
   <p style="font-size:26px; margin-top:16px;">1. Start the cluster with <code>bash levantar.sh</code></p>
-  <p style="font-size:26px;">2. Open two clients and chat with encryption</p>
-  <p style="font-size:26px;">3. Create a group, send a file, make a sale, clone with QR</p>
+  <p style="font-size:26px;">2. Open the desktop and the mobile app, chat with encryption</p>
+  <p style="font-size:26px;">3. Create a group, send a file, make a sale</p>
+  <p style="font-size:26px;">4. Clone a chat: mobile scans the desktop QR</p>
 </section>
 
 <!-- 14. Closing -->

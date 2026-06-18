@@ -73,6 +73,21 @@ Nodo de ventas (Go):
 - sync.Mutex para proteger la base de datos en memoria de accesos concurrentes.
 - Persistencia en archivo de texto con los comprobantes.
 
+Cliente movil (Kotlin / Android):
+- App Android nativa en Kotlin (Views + XML, sin Jetpack Compose), minSdk 24.
+- Se conecta con java.net.Socket (socket nativo); la red corre en un hilo aparte
+  (Thread / corutina), nunca en el hilo principal de Android.
+- Se registra como tipo mobile, lo que distingue movil de desktop en el servidor.
+- Cifrado AES E2E identico al del desktop (SHA-256 + AES + Base64), verificado
+  compatible byte a byte: lo que cifra el desktop el movil lo descifra y viceversa.
+- ZXing para generar el QR (Mi QR) y la camara con zxing-android-embedded para
+  escanear el QR del desktop y clonar su historial (lo central del movil segun el
+  enunciado). ZXing solo codifica/lee imagenes, no comunica por red.
+- RecyclerView para las burbujas del chat; AlertDialog para grupos y ventas.
+- Permisos INTERNET y CAMERA; usesCleartextTraffic para conectarse por IP sin TLS.
+- Archivos: Protocol.kt, Crypto.kt, ChatClient.kt, QrUtil.kt, MainActivity.kt,
+  ChatActivity.kt, ChatAdapter.kt en mobile/app/src/main/java/.
+
 ## 5. Protocolo de comunicacion
 
 Imagen: usar la tabla siguiente como diagrama de protocolo (o redibujarla).
@@ -170,6 +185,8 @@ levantar.sh que arranca los tres nodos de una vez.
   de clonado del chat de ana. Evidencia de que el clonado por QR funciona en la GUI.
 - imagenes/grupos-chat.png: captura de un grupo (pc4) con tres usuarios reales
   (melissa, andrew, junior): melissa envia al grupo y andrew y junior reciben.
+- imagenes/movil-conexion.png: pantalla de conexion de la app movil (host, puerto,
+  id, clave). Util para mostrar la app Kotlin corriendo en el emulador.
 - imagenes/movil-chat.png: el cliente movil (Kotlin, izquierda) y el desktop (Java,
   derecha) chateando en ambos sentidos con cifrado E2E. Prueba que movil y desktop
   interoperan a traves del nodo de mensajes.

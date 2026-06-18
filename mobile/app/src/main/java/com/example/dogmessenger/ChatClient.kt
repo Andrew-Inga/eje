@@ -8,17 +8,14 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.nio.charset.StandardCharsets
 
-// Cliente de socket nativo (java.net.Socket). Mantiene un hilo de lectura que
-// recibe linea por linea del servidor y avisa a quien escuche. Toda la red corre
-// fuera del hilo principal de Android. Se expone como objeto unico (singleton)
-// para que la conexion siga viva al pasar de una Activity a otra.
+// Cliente de socket nativo con un hilo lector. Singleton para que la conexion
+// siga viva al cambiar de Activity.
 object ChatClient {
 
-    // Quien escucha los eventos del cliente (la Activity de chat).
     interface Listener {
-        fun onLine(line: String)        // linea cruda recibida del servidor
-        fun onInfo(texto: String)       // aviso interno (conectado, error, etc.)
-        fun onDisconnected()            // se cerro la conexion
+        fun onLine(line: String)
+        fun onInfo(texto: String)
+        fun onDisconnected()
     }
 
     private var socket: Socket? = null
@@ -41,8 +38,7 @@ object ChatClient {
     val conectado: Boolean
         get() = socket?.isConnected == true && socket?.isClosed == false
 
-    // Abre el socket, registra como tipo mobile y lanza el hilo lector.
-    // Debe llamarse fuera del hilo principal (lanza excepcion si falla).
+    // Abre el socket, registra como mobile y lanza el hilo lector. Fuera del hilo principal.
     fun conectar(host: String, puerto: Int, id: String, clave: String?) {
         cerrar()
         val s = Socket()
@@ -55,7 +51,6 @@ object ChatClient {
         this.puerto = puerto
         this.clave = if (clave.isNullOrBlank()) null else clave
 
-        // REGISTER|id|mobile  -> clave del enunciado: el movil se anuncia como mobile
         enviarLinea(Protocol.build(Protocol.REGISTER, id, "mobile"))
 
         lector = Thread { escuchar() }.also { it.isDaemon = true; it.start() }
@@ -70,14 +65,12 @@ object ChatClient {
                 listener?.onLine(l)
             }
         } catch (e: Exception) {
-            // socket cerrado o error de lectura
         } finally {
             listener?.onDisconnected()
         }
     }
 
-    // Escribe una linea cruda en el socket. Sincronizado por si varios hilos
-    // (envio, archivos) escriben a la vez.
+    // Sincronizado por si varios hilos escriben a la vez.
     @Synchronized
     fun enviarLinea(linea: String) {
         val w = out ?: throw IllegalStateException("no conectado")

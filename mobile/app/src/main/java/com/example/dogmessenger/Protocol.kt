@@ -1,9 +1,7 @@
 package com.example.dogmessenger
 
-// Protocolo de texto comun para todos los nodos (Java/Python/Go/Movil).
-// Una linea es un mensaje, los campos van separados por | y termina en \n.
-// Esta clase replica exactamente java/src/dogmsg/Protocol.java para que el
-// cliente movil hable el mismo idioma que el servidor y el cliente desktop.
+// Protocolo de texto comun, igual que Protocol.java del servidor.
+// Una linea es un mensaje, campos separados por | y termina en \n.
 object Protocol {
     const val SEP = "|"
 
@@ -20,12 +18,10 @@ object Protocol {
     const val SALE = "SALE"                 // SALE|from|accion|datos
     const val ACK = "ACK"                   // ACK|texto
 
-    // Separa una linea en como mucho max campos (igual que el split de Java).
     fun parse(line: String, max: Int): List<String> {
         return line.trim().split(SEP, limit = max)
     }
 
-    // Une los campos con | y agrega el salto de linea final.
     fun build(vararg fields: String): String {
         return fields.joinToString(SEP) + "\n"
     }

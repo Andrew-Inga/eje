@@ -6,11 +6,8 @@ import java.security.MessageDigest
 import javax.crypto.Cipher
 import javax.crypto.spec.SecretKeySpec
 
-// Cifrado punto a punto. El texto se cifra en el cliente antes de enviarlo y se
-// descifra en el cliente que recibe. El servidor solo enruta el texto cifrado.
-// Replica exactamente java/src/dogmsg/Crypto.java: deriva 16 bytes de la clave
-// compartida con SHA-256, cifra con AES (ECB por defecto en Java) y codifica en
-// Base64. Asi movil y desktop se entienden con la misma clave.
+// Cifrado E2E igual que Crypto.java: clave de 16 bytes via SHA-256, AES y Base64.
+// Movil y desktop se entienden usando la misma clave compartida.
 object Crypto {
 
     private fun clave(clave: String): SecretKeySpec {

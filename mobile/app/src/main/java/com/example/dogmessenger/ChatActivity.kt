@@ -17,9 +17,7 @@ import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import kotlin.concurrent.thread
 
-// Pantalla de chat: lista de burbujas, campo destino, campo texto y botones de
-// enviar, grupo, ventas, mi QR y escanear QR. Implementa el Listener del cliente
-// para recibir las lineas del servidor en el hilo lector y pintarlas en la UI.
+// Pantalla de chat: burbujas, envio, grupos, ventas y QR.
 class ChatActivity : AppCompatActivity(), ChatClient.Listener {
 
     private lateinit var recycler: RecyclerView
@@ -182,7 +180,6 @@ class ChatActivity : AppCompatActivity(), ChatClient.Listener {
     private fun pedirQr() {
         thread {
             try {
-                // CLONE_QR|miId|REQUEST -> el servidor responde con el token
                 ChatClient.enviarLinea(Protocol.build(Protocol.CLONE_QR, ChatClient.myId, "REQUEST"))
                 runOnUiThread { info("Generando QR para clonar este chat...") }
             } catch (e: Exception) {
@@ -223,8 +220,7 @@ class ChatActivity : AppCompatActivity(), ChatClient.Listener {
         scanLauncher.launch(opciones)
     }
 
-    // El QR escaneado trae host:puerto:token. Se toma el token y se pide el
-    // historial para clonar el chat del emisor (lo mas importante del movil).
+    // El QR trae host:puerto:token. Con el token se pide el historial del emisor.
     private fun procesarQrEscaneado(contenido: String) {
         val partes = contenido.split(":")
         if (partes.size < 3) {

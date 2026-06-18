@@ -152,12 +152,15 @@ levantar.sh que arranca los tres nodos de una vez.
 ## 8. Imagenes disponibles
 
 - imagenes/arquitectura.png: diagrama de la arquitectura de nodos.
-- imagenes/gui-chat.png: captura del cliente desktop con una conversacion.
-- imagenes/qr-clonado.png: ejemplo del QR de clonado.
+- imagenes/gui-chat.png: captura real de dos clientes (ana y beto) chateando a la
+  vez con cifrado activo (ambos con la clave perrito). Muestra el routing dirigido
+  y las burbujas a cada lado. Es la mejor evidencia de funcionamiento.
+- imagenes/gui-qr.png: captura real del boton Mi QR abriendo la ventana con el QR
+  de clonado del chat de ana. Evidencia de que el clonado por QR funciona en la GUI.
 - imagenes/logo-dog.png: logo del Dog Messenger (del enunciado).
 
-Faltaria, si se quiere, una captura de la ventana del QR abierta y una del nodo
-Go imprimiendo un comprobante. Se pueden tomar al correr la demo.
+Faltaria, si se quiere, una captura del nodo Go imprimiendo un comprobante y una
+del archivo recibido por el nodo Python. Se pueden tomar al correr la demo.
 
 ## 9. Despliegue en LAN y WIFI
 

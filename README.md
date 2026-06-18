@@ -7,6 +7,44 @@ Cada nodo se escribe en un lenguaje distinto y se comunica solo con sockets
 nativos. No se usa websocket, socketio, frameworks, RabbitMQ ni librerias de
 comunicacion. Cada nodo usa hilos para atender varios clientes a la vez.
 
+## Inicio rapido
+
+Requisitos en la maquina: Java (JDK 17 o mas), Go y Python 3. Los jar de ZXing
+para el QR ya vienen en java/lib, no hay que instalar nada mas.
+
+1. Clonar el repo y entrar a la carpeta del proyecto:
+
+```
+git clone https://github.com/Melissa1221/dogmessenger-pc4.git
+cd dogmessenger-pc4
+```
+
+2. Levantar los tres nodos servidores de una vez (compila Java y Go y arranca todo):
+
+```
+bash levantar.sh
+```
+
+Deja esa terminal abierta (Ctrl+C detiene todo).
+
+3. En otra terminal, abrir un cliente con interfaz (desde la carpeta java):
+
+```
+cd java
+java -cp "out:lib/*" dogmsg.ChatDesktop
+```
+
+Conectar con host 127.0.0.1, puerto 8899, un id y una clave. Abrir una segunda
+ventana con otro id y la misma clave para chatear entre las dos.
+
+Para correr las pruebas automaticas:
+
+```
+python3 -m unittest discover -s tests -p "test_*.py" -v
+```
+
+Mas abajo hay el detalle de cada nodo, el protocolo y cada funcion.
+
 ## Grupo y reparto
 
 | Integrante | Lenguaje | Nodo |

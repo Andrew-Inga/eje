@@ -159,7 +159,10 @@ levantar.sh que arranca los tres nodos de una vez.
 
 ## 8. Imagenes disponibles
 
-- imagenes/arquitectura.png: diagrama de la arquitectura de nodos.
+- imagenes/arquitectura.png: diagrama de la arquitectura de nodos (lo pide el enunciado).
+- imagenes/protocolo.png: diagrama de protocolo, secuencia de mensajes entre el
+  cliente y los nodos para registro, mensaje cifrado, archivo, venta y clonado por
+  QR (lo pide el enunciado).
 - imagenes/gui-chat.png: captura real de dos clientes (ana y beto) chateando a la
   vez con cifrado activo (ambos con la clave perrito). Muestra el routing dirigido
   y las burbujas a cada lado. Es la mejor evidencia de funcionamiento.

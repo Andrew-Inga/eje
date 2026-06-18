@@ -115,11 +115,13 @@ func procesarVenta(conn net.Conn, partes []string) {
 		enviar(conn, fmt.Sprintf("MSG|VentasBot|%s|Tu pedido %s fue procesado. %s", cliente, datos, comprobante))
 
 	case "SEGUIMIENTO":
-		estado, existe := db.pedidos[datos]
+		// acepta el comprobante completo (COMPROBANTE-0001) o solo el numero (0001 o 1)
+		comprobante := normalizarComprobante(datos)
+		estado, existe := db.pedidos[comprobante]
 		if existe {
-			enviar(conn, fmt.Sprintf("MSG|VentasBot|%s|El estado de tu pedido %s es: %s", cliente, datos, estado))
+			enviar(conn, fmt.Sprintf("MSG|VentasBot|%s|El estado de tu pedido %s es: %s", cliente, comprobante, estado))
 		} else {
-			enviar(conn, fmt.Sprintf("ACK|Error: No se encontro el pedido %s", datos))
+			enviar(conn, fmt.Sprintf("ACK|Error: No se encontro el pedido %s", comprobante))
 		}
 
 	case "ACTUALIZAR_ESTADO":
@@ -142,6 +144,23 @@ func procesarVenta(conn net.Conn, partes []string) {
 
 func enviar(conn net.Conn, mensaje string) {
 	conn.Write([]byte(mensaje + "\n"))
+}
+
+// Acepta el comprobante completo o solo el numero y devuelve COMPROBANTE-XXXX.
+func normalizarComprobante(dato string) string {
+	dato = strings.TrimSpace(dato)
+	if strings.HasPrefix(dato, "COMPROBANTE-") {
+		return dato
+	}
+	// si es solo el numero, rellenar a 4 digitos con el prefijo
+	num := strings.TrimLeft(dato, "0")
+	if num == "" {
+		num = "0"
+	}
+	for len(num) < 4 {
+		num = "0" + num
+	}
+	return "COMPROBANTE-" + num
 }
 
 func cargarHistorial() {
